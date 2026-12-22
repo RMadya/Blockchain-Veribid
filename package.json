@@ -1,19 +1,19 @@
 {
   "name": "veribid-procurement",
-  "version": "1.0.0",
-  "description": "VeriBid — Enterprise Sealed-Bid B2B Procurement DApp using Commit-Reveal Scheme, IPFS, and EVM Smart Contracts",
+  "version": "2.0.0",
+  "description": "VeriBid Procurement — Decentralized B2B Sealed-Bid Procurement Protocol on CointMU Devnet (Chain ID 1912)",
   "scripts": {
     "compile": "npx hardhat compile",
     "test": "npx hardhat test",
     "test:gas": "cross-env REPORT_GAS=true npx hardhat test",
-    "node": "npx hardhat node",
-    "deploy:local": "npx hardhat run scripts/deploy.js --network localhost",
-    "deploy:cointmu": "npx hardhat run scripts/deploy.js --network cointmuLocal",
-    "deploy:custom": "npx hardhat run scripts/deploy.js --network customRpc",
+    "deploy": "npx hardhat run scripts/deploy.js --network cointmu",
+    "deploy:cointmu": "npx hardhat run scripts/deploy.js --network cointmu",
+    "frontend": "npx --yes serve frontend -l 3000",
     "clean": "npx hardhat clean"
   },
   "keywords": [
     "blockchain",
+    "cointmu",
     "procurement",
     "sealed-bid",
     "commit-reveal",

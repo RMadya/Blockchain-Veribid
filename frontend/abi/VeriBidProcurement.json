@@ -1,17 +1,19 @@
 {
   "contractName": "VeriBidProcurement",
   "address": "",
-  "chainId": 31337,
-  "networkName": "localhost",
+  "chainId": 1912,
+  "networkName": "cointmu",
   "deployer": "",
+  "kybRegistrar": "",
   "deploymentTxHash": null,
+  "deployBlock": 0,
   "deployedAt": null,
   "abi": [
     {
       "inputs": [
         {
           "internalType": "address",
-          "name": "_vendorRegistrar",
+          "name": "initialKybRegistrar",
           "type": "address"
         }
       ],
@@ -56,11 +58,6 @@
       "type": "error"
     },
     {
-      "inputs": [],
-      "name": "ArrayLengthMismatch",
-      "type": "error"
-    },
-    {
       "inputs": [
         {
           "internalType": "uint256",
@@ -85,11 +82,11 @@
         },
         {
           "internalType": "uint256",
-          "name": "maxBudget",
+          "name": "hps",
           "type": "uint256"
         }
       ],
-      "name": "BidExceedsMaxBudget",
+      "name": "BidExceedsHps",
       "type": "error"
     },
     {
@@ -137,7 +134,7 @@
           "type": "address"
         }
       ],
-      "name": "BondAlreadyResolved",
+      "name": "BondAlreadySettled",
       "type": "error"
     },
     {
@@ -153,7 +150,7 @@
           "type": "address"
         }
       ],
-      "name": "BuyerCannotBid",
+      "name": "BuyerCannotBidOnOwnTender",
       "type": "error"
     },
     {
@@ -181,22 +178,11 @@
         },
         {
           "internalType": "bytes32",
-          "name": "computedHash",
+          "name": "actualHash",
           "type": "bytes32"
         }
       ],
       "name": "CommitmentMismatch",
-      "type": "error"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "address",
-          "name": "account",
-          "type": "address"
-        }
-      ],
-      "name": "ConflictingRoles",
       "type": "error"
     },
     {
@@ -206,17 +192,17 @@
     },
     {
       "inputs": [],
+      "name": "EmptyCancelReason",
+      "type": "error"
+    },
+    {
+      "inputs": [],
       "name": "EmptyCompanyName",
       "type": "error"
     },
     {
       "inputs": [],
-      "name": "EmptyIpfsCid",
-      "type": "error"
-    },
-    {
-      "inputs": [],
-      "name": "EmptyReason",
+      "name": "EmptyRksCid",
       "type": "error"
     },
     {
@@ -242,7 +228,17 @@
     },
     {
       "inputs": [],
+      "name": "InvalidBidBond",
+      "type": "error"
+    },
+    {
+      "inputs": [],
       "name": "InvalidDuration",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidHps",
       "type": "error"
     },
     {
@@ -344,23 +340,7 @@
           "type": "address"
         }
       ],
-      "name": "UnauthorizedBuyer",
-      "type": "error"
-    },
-    {
-      "inputs": [],
-      "name": "UseVendorRegistryFunctions",
-      "type": "error"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "address",
-          "name": "caller",
-          "type": "address"
-        }
-      ],
-      "name": "VendorNotRegistered",
+      "name": "UnauthorizedTenderBuyer",
       "type": "error"
     },
     {
@@ -375,86 +355,8 @@
     },
     {
       "inputs": [],
-      "name": "ZeroBidBond",
-      "type": "error"
-    },
-    {
-      "inputs": [],
       "name": "ZeroCommitmentHash",
       "type": "error"
-    },
-    {
-      "inputs": [],
-      "name": "ZeroMaxBudget",
-      "type": "error"
-    },
-    {
-      "anonymous": false,
-      "inputs": [
-        {
-          "indexed": true,
-          "internalType": "uint256",
-          "name": "tenderId",
-          "type": "uint256"
-        },
-        {
-          "indexed": true,
-          "internalType": "address",
-          "name": "vendor",
-          "type": "address"
-        },
-        {
-          "indexed": false,
-          "internalType": "uint256",
-          "name": "amount",
-          "type": "uint256"
-        },
-        {
-          "indexed": false,
-          "internalType": "uint256",
-          "name": "timestamp",
-          "type": "uint256"
-        }
-      ],
-      "name": "BidBondRefunded",
-      "type": "event"
-    },
-    {
-      "anonymous": false,
-      "inputs": [
-        {
-          "indexed": true,
-          "internalType": "uint256",
-          "name": "tenderId",
-          "type": "uint256"
-        },
-        {
-          "indexed": true,
-          "internalType": "address",
-          "name": "vendor",
-          "type": "address"
-        },
-        {
-          "indexed": true,
-          "internalType": "address",
-          "name": "recipient",
-          "type": "address"
-        },
-        {
-          "indexed": false,
-          "internalType": "uint256",
-          "name": "amount",
-          "type": "uint256"
-        },
-        {
-          "indexed": false,
-          "internalType": "uint256",
-          "name": "timestamp",
-          "type": "uint256"
-        }
-      ],
-      "name": "BidBondSlashed",
-      "type": "event"
     },
     {
       "anonymous": false,
@@ -480,13 +382,13 @@
         {
           "indexed": false,
           "internalType": "string",
-          "name": "proposalIpfsCid",
+          "name": "proposalCid",
           "type": "string"
         },
         {
           "indexed": false,
           "internalType": "uint256",
-          "name": "bidBondDeposited",
+          "name": "bondDeposited",
           "type": "uint256"
         },
         {
@@ -547,15 +449,27 @@
       "inputs": [
         {
           "indexed": true,
+          "internalType": "uint256",
+          "name": "tenderId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
           "internalType": "address",
-          "name": "buyer",
+          "name": "vendor",
           "type": "address"
         },
         {
           "indexed": true,
           "internalType": "address",
-          "name": "authorizedBy",
+          "name": "buyerRecipient",
           "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "slashedAmount",
+          "type": "uint256"
         },
         {
           "indexed": false,
@@ -564,7 +478,7 @@
           "type": "uint256"
         }
       ],
-      "name": "BuyerAuthorized",
+      "name": "NonRevealerSlashed",
       "type": "event"
     },
     {
@@ -572,15 +486,21 @@
       "inputs": [
         {
           "indexed": true,
-          "internalType": "address",
-          "name": "buyer",
-          "type": "address"
+          "internalType": "uint256",
+          "name": "tenderId",
+          "type": "uint256"
         },
         {
           "indexed": true,
           "internalType": "address",
-          "name": "revokedBy",
+          "name": "vendor",
           "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "refundedAmount",
+          "type": "uint256"
         },
         {
           "indexed": false,
@@ -589,7 +509,7 @@
           "type": "uint256"
         }
       ],
-      "name": "BuyerRevoked",
+      "name": "RefundWithdrawn",
       "type": "event"
     },
     {
@@ -721,14 +641,8 @@
         },
         {
           "indexed": false,
-          "internalType": "string",
-          "name": "rksIpfsCid",
-          "type": "string"
-        },
-        {
-          "indexed": false,
           "internalType": "uint256",
-          "name": "maxBudget",
+          "name": "hps",
           "type": "uint256"
         },
         {
@@ -748,6 +662,12 @@
           "internalType": "uint256",
           "name": "revealDeadline",
           "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "rksCid",
+          "type": "string"
         }
       ],
       "name": "TenderCreated",
@@ -771,7 +691,7 @@
         {
           "indexed": false,
           "internalType": "uint256",
-          "name": "winningBidAmount",
+          "name": "winningBid",
           "type": "uint256"
         },
         {
@@ -783,7 +703,7 @@
         {
           "indexed": false,
           "internalType": "uint256",
-          "name": "totalBids",
+          "name": "totalCommits",
           "type": "uint256"
         },
         {
@@ -806,16 +726,16 @@
           "type": "address"
         },
         {
-          "indexed": true,
-          "internalType": "address",
-          "name": "registeredBy",
-          "type": "address"
-        },
-        {
           "indexed": false,
           "internalType": "string",
           "name": "companyName",
           "type": "string"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "registrar",
+          "type": "address"
         },
         {
           "indexed": false,
@@ -833,38 +753,13 @@
         {
           "indexed": true,
           "internalType": "address",
-          "name": "previousRegistrar",
-          "type": "address"
-        },
-        {
-          "indexed": true,
-          "internalType": "address",
-          "name": "newRegistrar",
-          "type": "address"
-        },
-        {
-          "indexed": true,
-          "internalType": "address",
-          "name": "updatedBy",
-          "type": "address"
-        }
-      ],
-      "name": "VendorRegistrarUpdated",
-      "type": "event"
-    },
-    {
-      "anonymous": false,
-      "inputs": [
-        {
-          "indexed": true,
-          "internalType": "address",
           "name": "vendor",
           "type": "address"
         },
         {
           "indexed": true,
           "internalType": "address",
-          "name": "revokedBy",
+          "name": "registrar",
           "type": "address"
         },
         {
@@ -884,19 +779,6 @@
     {
       "inputs": [],
       "name": "BUYER_ROLE",
-      "outputs": [
-        {
-          "internalType": "bytes32",
-          "name": "",
-          "type": "bytes32"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
-      "name": "COMMITMENT_TYPEHASH",
       "outputs": [
         {
           "internalType": "bytes32",
@@ -949,31 +831,13 @@
     {
       "inputs": [
         {
-          "internalType": "address[]",
-          "name": "_vendors",
-          "type": "address[]"
-        },
-        {
-          "internalType": "string[]",
-          "name": "_companyNames",
-          "type": "string[]"
-        }
-      ],
-      "name": "batchRegisterVendors",
-      "outputs": [],
-      "stateMutability": "nonpayable",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
           "internalType": "uint256",
-          "name": "_tenderId",
+          "name": "tenderId",
           "type": "uint256"
         },
         {
           "internalType": "string",
-          "name": "_reason",
+          "name": "reason",
           "type": "string"
         }
       ],
@@ -986,17 +850,17 @@
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "_tenderId",
+          "name": "tenderId",
           "type": "uint256"
         },
         {
           "internalType": "bytes32",
-          "name": "_commitmentHash",
+          "name": "commitmentHash",
           "type": "bytes32"
         },
         {
           "internalType": "string",
-          "name": "_proposalIpfsCid",
+          "name": "proposalCid",
           "type": "string"
         }
       ],
@@ -1009,23 +873,23 @@
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "_tenderId",
+          "name": "tenderId",
           "type": "uint256"
         },
         {
+          "internalType": "address",
+          "name": "vendor",
+          "type": "address"
+        },
+        {
           "internalType": "uint256",
-          "name": "_bidAmount",
+          "name": "bidAmount",
           "type": "uint256"
         },
         {
           "internalType": "bytes32",
-          "name": "_secretSalt",
+          "name": "secretSalt",
           "type": "bytes32"
-        },
-        {
-          "internalType": "address",
-          "name": "_vendor",
-          "type": "address"
         }
       ],
       "name": "computeCommitmentHash",
@@ -1036,40 +900,45 @@
           "type": "bytes32"
         }
       ],
-      "stateMutability": "view",
+      "stateMutability": "pure",
       "type": "function"
     },
     {
       "inputs": [
         {
           "internalType": "string",
-          "name": "_title",
+          "name": "title",
           "type": "string"
         },
         {
           "internalType": "string",
-          "name": "_rksIpfsCid",
+          "name": "description",
           "type": "string"
         },
         {
           "internalType": "uint256",
-          "name": "_maxBudget",
+          "name": "hps",
           "type": "uint256"
         },
         {
           "internalType": "uint256",
-          "name": "_bidBond",
+          "name": "bidBond",
           "type": "uint256"
         },
         {
           "internalType": "uint256",
-          "name": "_commitDuration",
+          "name": "commitDuration",
           "type": "uint256"
         },
         {
           "internalType": "uint256",
-          "name": "_revealDuration",
+          "name": "revealDuration",
           "type": "uint256"
+        },
+        {
+          "internalType": "string",
+          "name": "rksCid",
+          "type": "string"
         }
       ],
       "name": "createTender",
@@ -1087,7 +956,7 @@
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "_tenderId",
+          "name": "tenderId",
           "type": "uint256"
         }
       ],
@@ -1097,15 +966,155 @@
       "type": "function"
     },
     {
+      "inputs": [],
+      "name": "getAllTenders",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "id",
+              "type": "uint256"
+            },
+            {
+              "internalType": "address",
+              "name": "buyer",
+              "type": "address"
+            },
+            {
+              "internalType": "string",
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "rksCid",
+              "type": "string"
+            },
+            {
+              "internalType": "uint256",
+              "name": "hps",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "bidBond",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "createdAt",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "commitDeadline",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "revealDeadline",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "totalCommits",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "revealedCount",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "escrowedBonds",
+              "type": "uint256"
+            },
+            {
+              "internalType": "address",
+              "name": "winningVendor",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "winningBid",
+              "type": "uint256"
+            },
+            {
+              "internalType": "bool",
+              "name": "finalized",
+              "type": "bool"
+            },
+            {
+              "internalType": "bool",
+              "name": "cancelled",
+              "type": "bool"
+            },
+            {
+              "internalType": "enum VeriBidProcurement.TenderPhase",
+              "name": "currentPhase",
+              "type": "uint8"
+            }
+          ],
+          "internalType": "struct VeriBidProcurement.TenderView[]",
+          "name": "items",
+          "type": "tuple[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getAllVendors",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "vendor",
+              "type": "address"
+            },
+            {
+              "internalType": "string",
+              "name": "companyName",
+              "type": "string"
+            },
+            {
+              "internalType": "bool",
+              "name": "isActive",
+              "type": "bool"
+            },
+            {
+              "internalType": "uint256",
+              "name": "registeredAt",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct VeriBidProcurement.VendorProfile[]",
+          "name": "items",
+          "type": "tuple[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "_tenderId",
+          "name": "tenderId",
           "type": "uint256"
         },
         {
           "internalType": "address",
-          "name": "_vendor",
+          "name": "vendor",
           "type": "address"
         }
       ],
@@ -1120,7 +1129,7 @@
             },
             {
               "internalType": "string",
-              "name": "proposalIpfsCid",
+              "name": "proposalCid",
               "type": "string"
             },
             {
@@ -1151,11 +1160,6 @@
             {
               "internalType": "bool",
               "name": "revealed",
-              "type": "bool"
-            },
-            {
-              "internalType": "bool",
-              "name": "bondResolved",
               "type": "bool"
             },
             {
@@ -1194,37 +1198,8 @@
     {
       "inputs": [
         {
-          "internalType": "address",
-          "name": "_account",
-          "type": "address"
-        }
-      ],
-      "name": "getRoleStatus",
-      "outputs": [
-        {
-          "internalType": "bool",
-          "name": "isAdmin",
-          "type": "bool"
-        },
-        {
-          "internalType": "bool",
-          "name": "isBuyer",
-          "type": "bool"
-        },
-        {
-          "internalType": "bool",
-          "name": "isVendor",
-          "type": "bool"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
           "internalType": "uint256",
-          "name": "_tenderId",
+          "name": "tenderId",
           "type": "uint256"
         }
       ],
@@ -1249,12 +1224,17 @@
             },
             {
               "internalType": "string",
-              "name": "rksIpfsCid",
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "rksCid",
               "type": "string"
             },
             {
               "internalType": "uint256",
-              "name": "maxBudget",
+              "name": "hps",
               "type": "uint256"
             },
             {
@@ -1279,7 +1259,7 @@
             },
             {
               "internalType": "uint256",
-              "name": "totalBids",
+              "name": "totalCommits",
               "type": "uint256"
             },
             {
@@ -1289,7 +1269,7 @@
             },
             {
               "internalType": "uint256",
-              "name": "totalBondEscrowed",
+              "name": "escrowedBonds",
               "type": "uint256"
             },
             {
@@ -1299,7 +1279,7 @@
             },
             {
               "internalType": "uint256",
-              "name": "lowestValidBid",
+              "name": "winningBid",
               "type": "uint256"
             },
             {
@@ -1330,7 +1310,7 @@
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "_tenderId",
+          "name": "tenderId",
           "type": "uint256"
         }
       ],
@@ -1349,31 +1329,12 @@
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "_tenderId",
-          "type": "uint256"
-        }
-      ],
-      "name": "getTenderPhase",
-      "outputs": [
-        {
-          "internalType": "enum VeriBidProcurement.TenderPhase",
-          "name": "",
-          "type": "uint8"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "uint256",
-          "name": "_offset",
+          "name": "offset",
           "type": "uint256"
         },
         {
           "internalType": "uint256",
-          "name": "_limit",
+          "name": "limit",
           "type": "uint256"
         }
       ],
@@ -1398,12 +1359,17 @@
             },
             {
               "internalType": "string",
-              "name": "rksIpfsCid",
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "rksCid",
               "type": "string"
             },
             {
               "internalType": "uint256",
-              "name": "maxBudget",
+              "name": "hps",
               "type": "uint256"
             },
             {
@@ -1428,7 +1394,7 @@
             },
             {
               "internalType": "uint256",
-              "name": "totalBids",
+              "name": "totalCommits",
               "type": "uint256"
             },
             {
@@ -1438,7 +1404,7 @@
             },
             {
               "internalType": "uint256",
-              "name": "totalBondEscrowed",
+              "name": "escrowedBonds",
               "type": "uint256"
             },
             {
@@ -1448,7 +1414,7 @@
             },
             {
               "internalType": "uint256",
-              "name": "lowestValidBid",
+              "name": "winningBid",
               "type": "uint256"
             },
             {
@@ -1479,13 +1445,75 @@
       "inputs": [
         {
           "internalType": "address",
-          "name": "_buyer",
+          "name": "account",
           "type": "address"
         }
       ],
-      "name": "grantBuyerRole",
-      "outputs": [],
-      "stateMutability": "nonpayable",
+      "name": "getUserRoles",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "isAdmin",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "isRegistrar",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "isBuyer",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "isVendor",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "vendor",
+          "type": "address"
+        }
+      ],
+      "name": "getVendorProfile",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "vendor",
+              "type": "address"
+            },
+            {
+              "internalType": "string",
+              "name": "companyName",
+              "type": "string"
+            },
+            {
+              "internalType": "bool",
+              "name": "isActive",
+              "type": "bool"
+            },
+            {
+              "internalType": "uint256",
+              "name": "registeredAt",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct VeriBidProcurement.VendorProfile",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
       "type": "function"
     },
     {
@@ -1534,12 +1562,12 @@
       "inputs": [
         {
           "internalType": "address",
-          "name": "_vendor",
+          "name": "vendor",
           "type": "address"
         },
         {
           "internalType": "string",
-          "name": "_companyName",
+          "name": "companyName",
           "type": "string"
         }
       ],
@@ -1570,34 +1598,21 @@
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "_tenderId",
+          "name": "tenderId",
           "type": "uint256"
         },
         {
           "internalType": "uint256",
-          "name": "_bidAmount",
+          "name": "bidAmount",
           "type": "uint256"
         },
         {
           "internalType": "bytes32",
-          "name": "_secretSalt",
+          "name": "secretSalt",
           "type": "bytes32"
         }
       ],
       "name": "revealBid",
-      "outputs": [],
-      "stateMutability": "nonpayable",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "address",
-          "name": "_buyer",
-          "type": "address"
-        }
-      ],
-      "name": "revokeBuyerRole",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
@@ -1624,7 +1639,7 @@
       "inputs": [
         {
           "internalType": "address",
-          "name": "_vendor",
+          "name": "vendor",
           "type": "address"
         }
       ],
@@ -1636,25 +1651,12 @@
     {
       "inputs": [
         {
-          "internalType": "address",
-          "name": "_newRegistrar",
-          "type": "address"
-        }
-      ],
-      "name": "rotateVendorRegistrar",
-      "outputs": [],
-      "stateMutability": "nonpayable",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
           "internalType": "uint256",
-          "name": "_tenderId",
+          "name": "tenderId",
           "type": "uint256"
         }
       ],
-      "name": "slashAllNonRevealed",
+      "name": "slashAllNonRevealers",
       "outputs": [
         {
           "internalType": "uint256",
@@ -1669,16 +1671,16 @@
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "_tenderId",
+          "name": "tenderId",
           "type": "uint256"
         },
         {
           "internalType": "address",
-          "name": "_vendor",
+          "name": "vendor",
           "type": "address"
         }
       ],
-      "name": "slashBidBond",
+      "name": "slashNonRevealer",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
@@ -1718,44 +1720,12 @@
     {
       "inputs": [
         {
-          "internalType": "address",
-          "name": "",
-          "type": "address"
-        }
-      ],
-      "name": "vendorCompanyNames",
-      "outputs": [
-        {
-          "internalType": "string",
-          "name": "",
-          "type": "string"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
-      "name": "vendorRegistrar",
-      "outputs": [
-        {
-          "internalType": "address",
-          "name": "",
-          "type": "address"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
           "internalType": "uint256",
-          "name": "_tenderId",
+          "name": "tenderId",
           "type": "uint256"
         }
       ],
-      "name": "withdrawBidBond",
+      "name": "withdrawRefund",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"

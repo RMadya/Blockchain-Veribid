@@ -3,13 +3,15 @@ node_modules/
 package-lock.json
 yarn.lock
 
-# Environment Secrets
+# Environment Secrets (NEVER commit .env)
 .env
-.env.local
+.env.*
+!.env.example
 
-# Hardhat Artifacts & Cache
+# Hardhat Artifacts, Local Deployments & Cache
 artifacts/
 cache/
+deployments/*.json
 typechain-types/
 coverage/
 coverage.json

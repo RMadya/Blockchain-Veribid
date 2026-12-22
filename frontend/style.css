@@ -1,12 +1,12 @@
 /* ==========================================================================
-   VeriBid — Enterprise Corporate Styling
+   VeriBid Procurement — Corporate B2B Styling (CointMU Devnet)
    ========================================================================== */
 
 body {
   font-family: "Inter", system-ui, -apple-system, sans-serif;
 }
 
-/* Custom subtle scrollbars for tables and tender lists */
+/* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -25,12 +25,40 @@ body {
   background: #94a3b8;
 }
 
+/* Navigation Role Tabs */
+.nav-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1rem;
+  border-radius: 0.65rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #475569;
+  background-color: transparent;
+  border: 1px solid transparent;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.nav-tab-btn:hover {
+  color: #0f172a;
+  background-color: #f1f5f9;
+}
+
+.nav-tab-btn.is-active {
+  color: #ffffff;
+  background-color: #312e81;
+  border-color: #4338ca;
+  box-shadow: 0 1px 3px rgba(49, 46, 129, 0.25);
+}
+
 /* Phase Badges */
 .phase-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.2rem 0.6rem;
+  padding: 0.2rem 0.65rem;
   border-radius: 9999px;
   font-size: 0.6875rem;
   font-weight: 700;
@@ -69,7 +97,7 @@ body {
   border: 1px solid #fca5a5;
 }
 
-/* Timeline Step States */
+/* Timeline Steps */
 .timeline-step {
   background-color: #f8fafc;
   border-color: #e2e8f0;
@@ -87,7 +115,7 @@ body {
   background-color: #eef2ff;
   border-color: #6366f1;
   color: #3730a3;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.16);
 }
 
 .timeline-step.is-cancelled {
@@ -96,7 +124,7 @@ body {
   color: #991b1b;
 }
 
-/* Tender Card Active Ring */
+/* Tender List Cards */
 .tender-card {
   transition: background-color 0.15s ease, border-left-color 0.15s ease;
   border-left: 4px solid transparent;
@@ -111,11 +139,33 @@ body {
   border-left-color: #4f46e5;
 }
 
+/* Filter Pill Buttons */
+.filter-pill {
+  padding: 0.28rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #475569;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  transition: all 0.15s ease;
+}
+
+.filter-pill:hover {
+  background-color: #e2e8f0;
+}
+
+.filter-pill.is-active {
+  color: #312e81;
+  background-color: #e0e7ff;
+  border-color: #a5b4fc;
+}
+
 /* Toast Notification Animation */
 @keyframes slideInRight {
   from {
     opacity: 0;
-    transform: translateX(18px);
+    transform: translateX(16px);
   }
   to {
     opacity: 1;
@@ -124,5 +174,5 @@ body {
 }
 
 .toast-item {
-  animation: slideInRight 0.22s ease-out forwards;
+  animation: slideInRight 0.2s ease-out forwards;
 }

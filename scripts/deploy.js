@@ -3,28 +3,47 @@ const path = require("path");
 const hre = require("hardhat");
 
 /**
- * Deploys VeriBidProcurement to the selected Hardhat network (CointMU Devnet,
- * Hardhat Localhost, or Custom RPC) and exports the contract address + ABI to
- * `frontend/abi/VeriBidProcurement.json`
- * and `deployments/<network>.json`.
+ * Script Deployment VeriBidProcurement untuk Jaringan CointMU Devnet (Chain ID: 1912)
+ * - Menggunakan DEPLOYER_PRIVATE_KEY dari .env sebagai Admin & Buyer awal.
+ * - KYB_REGISTRAR_ADDRESS bersifat opsional (jika kosong, otomatis memakai alamat deployer
+ *   dan dapat dipindahkan ke wallet lain melalui panel Admin di UI).
+ * - Menyimpan `address`, `chainId`, `deployBlock`, dan `abi` ke `frontend/abi/VeriBidProcurement.json`.
  */
 async function main() {
   const { ethers, network, artifacts } = hre;
 
+  if (network.name === "cointmu") {
+    const rpcUrl = (process.env.COINTMU_RPC_URL || "").trim();
+    const privKey = (process.env.DEPLOYER_PRIVATE_KEY || "").trim();
+
+    if (!rpcUrl || !privKey) {
+      throw new Error(
+        "COINTMU_RPC_URL dan DEPLOYER_PRIVATE_KEY wajib diisi di file .env sebelum menjalankan deploy ke jaringan cointmu."
+      );
+    }
+  }
+
   const signers = await ethers.getSigners();
-  if (signers.length === 0) {
+  if (!signers || signers.length === 0) {
     throw new Error(
-      "Tidak ada signer yang tersedia. Pastikan DEPLOYER_PRIVATE_KEY sudah diisi di file .env untuk jaringan Custom RPC."
+      "Tidak ada signer yang terdeteksi. Pastikan DEPLOYER_PRIVATE_KEY pada file .env sudah diisi dengan benar."
     );
   }
 
   const deployer = signers[0];
-  const vendorRegistrarAddress = (process.env.KYB_REGISTRAR_ADDRESS || "").trim();
-  if (!ethers.isAddress(vendorRegistrarAddress)) {
-    throw new Error("KYB_REGISTRAR_ADDRESS harus berisi alamat wallet registrar KYB yang valid.");
-  }
-  if (vendorRegistrarAddress.toLowerCase() === deployer.address.toLowerCase()) {
-    throw new Error("KYB registrar harus berbeda dari akun deployer/buyer.");
+  const rawKybAddress = (process.env.KYB_REGISTRAR_ADDRESS || "").trim();
+
+  let kybRegistrarAddress = deployer.address;
+  let kybModeLabel = "Otomatis menggunakan alamat Deployer (dapat diubah lewat Panel Admin UI)";
+
+  if (rawKybAddress) {
+    if (!ethers.isAddress(rawKybAddress)) {
+      throw new Error(
+        `KYB_REGISTRAR_ADDRESS ("${rawKybAddress}") bukan alamat wallet EVM yang valid. Kosongkan atau isi alamat 0x... yang benar.`
+      );
+    }
+    kybRegistrarAddress = ethers.getAddress(rawKybAddress);
+    kybModeLabel = "Menggunakan KYB_REGISTRAR_ADDRESS dari .env";
   }
 
   const networkInfo = await ethers.provider.getNetwork();
@@ -32,43 +51,48 @@ async function main() {
   const balanceWei = await ethers.provider.getBalance(deployer.address);
 
   console.log("=================================================================");
-  console.log("  VeriBid — Enterprise Sealed-Bid Procurement Deployment");
+  console.log("  VeriBid Procurement — Deployment CointMU Devnet");
   console.log("=================================================================");
-  console.log(`Network Name     : ${network.name}`);
+  console.log(`Network          : ${network.name}`);
   console.log(`Chain ID         : ${chainId}`);
-  console.log(`Deployer (Admin/Buyer) : ${deployer.address}`);
-  console.log(`KYB Registrar          : ${vendorRegistrarAddress}`);
-  console.log(`Deployer Balance : ${ethers.formatEther(balanceWei)} Native Coin`);
+  console.log(`Deployer (Admin) : ${deployer.address}`);
+  console.log(`KYB Registrar    : ${kybRegistrarAddress}`);
+  console.log(`Mode KYB         : ${kybModeLabel}`);
+  console.log(`Saldo Deployer   : ${ethers.formatEther(balanceWei)} CMU`);
   console.log("-----------------------------------------------------------------");
 
   if (balanceWei === 0n) {
     throw new Error(
-      `Saldo akun deployer (${deployer.address}) adalah 0. Mohon isi faucet / akun pre-funded terlebih dahulu.`
+      `Saldo Wallet Dev (${deployer.address}) adalah 0 CMU. Pastikan wallet memiliki saldo untuk biaya gas di CointMU Devnet.`
     );
   }
 
-  console.log("[1/2] Deploying VeriBidProcurement...");
+  console.log("[1/2] Men-deploy smart contract VeriBidProcurement...");
   const VeriBidFactory = await ethers.getContractFactory("VeriBidProcurement", deployer);
-  const veriBid = await VeriBidFactory.deploy(vendorRegistrarAddress);
+  const veriBid = await VeriBidFactory.deploy(kybRegistrarAddress);
   await veriBid.waitForDeployment();
 
   const contractAddress = await veriBid.getAddress();
   const deployTx = veriBid.deploymentTransaction();
+  const receipt = deployTx ? await deployTx.wait() : null;
+  const deployBlock = receipt ? Number(receipt.blockNumber) : 0;
 
-  console.log(`Contract Address : ${contractAddress}`);
-  console.log(`Deploy Tx Hash   : ${deployTx ? deployTx.hash : "N/A"}`);
+  console.log(`Alamat Kontrak   : ${contractAddress}`);
+  console.log(`Tx Hash Deploy   : ${deployTx ? deployTx.hash : "-"}`);
+  console.log(`Block Deploy     : #${deployBlock}`);
 
-  // Export ABI + metadata for Frontend DApp and audit archive
-  console.log("[2/2] Exporting ABI & deployment metadata...");
+  console.log("[2/2] Mengekspor ABI & metadata deployment ke frontend...");
   const contractArtifact = await artifacts.readArtifact("VeriBidProcurement");
 
-  const deploymentPayload = {
+  const payload = {
     contractName: "VeriBidProcurement",
     address: contractAddress,
     chainId,
     networkName: network.name,
     deployer: deployer.address,
+    kybRegistrar: kybRegistrarAddress,
     deploymentTxHash: deployTx ? deployTx.hash : null,
+    deployBlock,
     deployedAt: new Date().toISOString(),
     abi: contractArtifact.abi,
   };
@@ -76,21 +100,21 @@ async function main() {
   const frontendAbiDir = path.join(__dirname, "..", "frontend", "abi");
   fs.mkdirSync(frontendAbiDir, { recursive: true });
   const frontendAbiPath = path.join(frontendAbiDir, "VeriBidProcurement.json");
-  fs.writeFileSync(frontendAbiPath, JSON.stringify(deploymentPayload, null, 2), "utf8");
+  fs.writeFileSync(frontendAbiPath, JSON.stringify(payload, null, 2), "utf8");
 
   const deploymentsDir = path.join(__dirname, "..", "deployments");
   fs.mkdirSync(deploymentsDir, { recursive: true });
-  const deploymentArchivePath = path.join(deploymentsDir, `${network.name}.json`);
-  fs.writeFileSync(deploymentArchivePath, JSON.stringify(deploymentPayload, null, 2), "utf8");
+  const deploymentLogPath = path.join(deploymentsDir, `${network.name}.json`);
+  fs.writeFileSync(deploymentLogPath, JSON.stringify(payload, null, 2), "utf8");
 
-  console.log(`  Frontend ABI     : ${frontendAbiPath}`);
-  console.log(`  Deployment Log   : ${deploymentArchivePath}`);
+  console.log(`  Frontend ABI   : ${frontendAbiPath}`);
+  console.log(`  Deployment Log : ${deploymentLogPath}`);
   console.log("=================================================================");
-  console.log("  Deployment Selesai! Siap dilanjutkan ke Frontend & Testing.");
+  console.log("  Deployment Berhasil! Jalankan frontend untuk mulai menggunakan DApp.");
   console.log("=================================================================");
 }
 
 main().catch((error) => {
-  console.error("\n[DEPLOYMENT ERROR]", error);
+  console.error("\n[DEPLOYMENT GAGAL]", error.message || error);
   process.exitCode = 1;
 });
