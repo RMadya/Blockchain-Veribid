@@ -52,6 +52,11 @@
     VENDOR_ROLE: ethers.id("VENDOR_ROLE"),
   };
 
+  const COMMITMENT_TYPEHASH = ethers.id(
+    "VeriBidCommitment(uint256 version,uint256 chainId,address contractAddress,uint256 tenderId,address vendor,uint256 amount,bytes32 salt)"
+  );
+  const COMMITMENT_VERSION = 1n;
+
   // =========================================================================
   // APPLICATION STATE
   // =========================================================================
@@ -293,12 +298,13 @@
 
   /**
    * Mirrors `VeriBidProcurement.computeCommitmentHash(tenderId, vendor, bidAmount, secretSalt)`
-   * -> `keccak256(abi.encodePacked(uint256, address, uint256, bytes32))`
+   * Domain-separated: `keccak256(abi.encode(COMMITMENT_TYPEHASH, 1, chainId, contractAddress, tenderId, vendor, bidWei, saltBytes32))`
    */
   function computeBidHash(tenderId, vendorAddress, bidAmountEtherStr, rawSalt) {
     const tid = Number(tenderId);
     if (!Number.isInteger(tid) || tid <= 0) return null;
     if (!ethers.isAddress(vendorAddress)) return null;
+    if (!state.contractAddress || !ethers.isAddress(state.contractAddress)) return null;
     if (bidAmountEtherStr === "" || bidAmountEtherStr === null || Number(bidAmountEtherStr) < 0) {
       return null;
     }
@@ -308,9 +314,32 @@
     try {
       const bidWei = ethers.parseEther(String(bidAmountEtherStr).trim());
       const checksumVendor = ethers.getAddress(vendorAddress);
-      const hash = ethers.solidityPackedKeccak256(
-        ["uint256", "address", "uint256", "bytes32"],
-        [BigInt(tid), checksumVendor, bidWei, saltBytes32]
+      const checksumContract = ethers.getAddress(state.contractAddress);
+      const activeChainId = BigInt(state.chainId || TARGET_CHAIN_ID);
+
+      const hash = ethers.keccak256(
+        ethers.AbiCoder.defaultAbiCoder().encode(
+          [
+            "bytes32",
+            "uint256",
+            "uint256",
+            "address",
+            "uint256",
+            "address",
+            "uint256",
+            "bytes32",
+          ],
+          [
+            COMMITMENT_TYPEHASH,
+            COMMITMENT_VERSION,
+            activeChainId,
+            checksumContract,
+            BigInt(tid),
+            checksumVendor,
+            bidWei,
+            saltBytes32,
+          ]
+        )
       );
       return { bidWei, saltBytes32, hash };
     } catch {
@@ -343,7 +372,7 @@
 
   function showToast(title, message, type = "info") {
     const styles = {
-      info: "border-indigo-500 bg-white text-slate-800",
+      info: "border-[#0b6e4f] bg-white text-slate-800",
       success: "border-emerald-500 bg-white text-slate-800",
       warning: "border-amber-500 bg-white text-slate-800",
       error: "border-rose-500 bg-white text-slate-800",
@@ -395,8 +424,10 @@
               return `IncorrectBidBond: Wajib menyetor Bid Bond tepat ${formatCmu(parsed.args[0])}.`;
             case "InvalidTenderPhase":
               return `InvalidTenderPhase: Tahap tender saat ini tidak mengizinkan aksi tersebut.`;
-            case "BuyerCannotBidOnOwnTender":
-              return `BuyerCannotBidOnOwnTender: Pembuat tender dilarang menawar pada tendernya sendiri.`;
+            case "BuyerCannotBid":
+              return `BuyerCannotBid: Akun Enterprise Buyer dilarang menawar pada tender mana pun (proteksi anti-wash-bidding).`;
+            case "ConflictingRoles":
+              return `ConflictingRoles: Satu akun tidak boleh merangkap role Buyer dan Vendor sekaligus (proteksi anti-wash-bidding).`;
             case "AlreadyCommitted":
               return `AlreadyCommitted: Wallet vendor ini sudah mengirim komitmen pada tender tersebut.`;
             case "BidAlreadyRevealed":
@@ -817,11 +848,11 @@
         kpiSubtitle = "Otorisasi penuh manajemen protokol";
       } else if (isRegistrar) {
         badgeClass =
-          "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-violet-500/20 text-violet-300 border border-violet-400/30";
+          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30";
         kpiSubtitle = "Otoritas verifikasi & registrasi KYB vendor";
       } else if (isBuyer) {
         badgeClass =
-          "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30";
+          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
         kpiSubtitle = "Publikasi tender, finalisasi & slashing";
       } else if (isVendor) {
         badgeClass =
@@ -1064,7 +1095,7 @@
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="text-xs font-mono font-bold text-indigo-700">#${tid}</span>
+                  <span class="text-xs font-mono font-bold text-[#0b6e4f]">#${tid}</span>
                   <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(t.title)}</h3>
                 </div>
                 <div class="mt-1.5 flex items-center gap-3 text-[11px] text-slate-500 flex-wrap">
@@ -1262,7 +1293,7 @@
           const propHtml = cleanProp
             ? `<button type="button" data-open-doc="${escapeHtml(
                 cleanProp
-              )}" class="font-mono text-indigo-600 hover:underline">${escapeHtml(
+              )}" class="font-mono text-[#0b6e4f] hover:underline">${escapeHtml(
                 cleanProp.slice(0, 10)
               )}... ↗</button>`
             : `<span class="text-slate-400">-</span>`;
@@ -1402,7 +1433,7 @@
           <div class="p-4 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <span class="font-mono text-xs font-bold text-indigo-700">#${tid}</span>
+                <span class="font-mono text-xs font-bold text-[#0b6e4f]">#${tid}</span>
                 <span class="text-sm font-bold text-slate-900 ml-1">${escapeHtml(t.title)}</span>
                 <p class="text-[11px] text-slate-500 mt-0.5">
                   HPS: <strong class="font-mono">${escapeHtml(formatCmu(t.hps))}</strong> &middot;
@@ -1423,7 +1454,7 @@
               </button>
               ${
                 phase === 2 && !t.finalized && !t.cancelled
-                  ? `<button type="button" data-buyer-finalize="${tid}" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold">Finalisasi Pemenang</button>`
+                  ? `<button type="button" data-buyer-finalize="${tid}" class="btn-sovereign px-2.5 py-1 rounded-lg text-[11px] font-semibold">Finalisasi Pemenang</button>`
                   : ""
               }
               ${
@@ -1528,7 +1559,7 @@
           <div class="p-4 flex items-center justify-between gap-3 flex-wrap">
             <div>
               <div class="flex items-center gap-2">
-                <span class="font-mono text-xs font-bold text-indigo-700">#${tid}</span>
+                <span class="font-mono text-xs font-bold text-[#0b6e4f]">#${tid}</span>
                 <span class="text-xs font-bold text-slate-900">${escapeHtml(tender.title)}</span>
                 <span class="phase-badge ${PHASE_CLASSES[phase]}">${PHASE_LABELS[phase]}</span>
               </div>
@@ -1540,7 +1571,7 @@
             <div class="flex items-center gap-2">
               ${
                 canRevealNow
-                  ? `<button type="button" data-prep-reveal="${tid}" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Isi Form Reveal</button>`
+                  ? `<button type="button" data-prep-reveal="${tid}" class="btn-obsidian px-3 py-1.5 rounded-lg text-xs font-semibold">Isi Form Reveal</button>`
                   : ""
               }
               ${
@@ -1632,14 +1663,14 @@
     if (!state.contractVerified || !state.contractRead) return;
 
     const specs = [
-      { name: "TenderCreated", badge: "bg-indigo-100 text-indigo-800" },
+      { name: "TenderCreated", badge: "bg-[#e6f4ee] text-[#08563d]" },
       { name: "BidCommitted", badge: "bg-blue-100 text-blue-800" },
       { name: "BidRevealed", badge: "bg-amber-100 text-amber-800" },
       { name: "TenderFinalized", badge: "bg-emerald-100 text-emerald-800" },
       { name: "NonRevealerSlashed", badge: "bg-rose-100 text-rose-800" },
       { name: "RefundWithdrawn", badge: "bg-teal-100 text-teal-800" },
       { name: "TenderCancelled", badge: "bg-red-100 text-red-800" },
-      { name: "VendorRegistered", badge: "bg-violet-100 text-violet-800" },
+      { name: "VendorRegistered", badge: "bg-amber-100 text-amber-800" },
       { name: "VendorRevoked", badge: "bg-slate-200 text-slate-800" },
       { name: "RoleGranted", badge: "bg-slate-100 text-slate-700" },
       { name: "RoleRevoked", badge: "bg-slate-200 text-slate-700" },
@@ -1811,7 +1842,7 @@
               <button
                 type="button"
                 data-copy-tx="${escapeHtml(txHash)}"
-                class="text-indigo-600 hover:underline"
+                class="text-[#0b6e4f] hover:underline"
                 title="Salin Transaction Hash"
               >
                 ${escapeHtml(shortAddr(txHash))} &#128203;

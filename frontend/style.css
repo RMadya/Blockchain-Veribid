@@ -1,9 +1,139 @@
 /* ==========================================================================
-   VeriBid Procurement — Corporate B2B Styling (CointMU Devnet)
+   VeriBid Procurement — "Sovereign Cryptographic Ledger" Design System
+   Aesthetic: Swiss Institutional Fintech & Treasury Auction Desk
    ========================================================================== */
 
+:root {
+  --bg-canvas: #f3f2ec;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f8f7f3;
+  --bg-obsidian: #0b1315;
+  --bg-obsidian-elevated: #121f22;
+
+  --ink-primary: #0d171a;
+  --ink-secondary: #3f4e52;
+  --ink-muted: #6e7d80;
+
+  --seal-emerald: #0b6e4f;
+  --seal-emerald-hover: #08563d;
+  --seal-emerald-soft: #e6f4ee;
+  --seal-emerald-border: #a7dcc6;
+
+  --accent-brass: #b45309;
+  --accent-brass-soft: #fef3c7;
+  --accent-brass-border: #f59e0b;
+
+  --border-hairline: #dfddd4;
+  --border-strong: #c8c5b8;
+
+  --shadow-card: 0 1px 2px rgba(11, 19, 21, 0.04), 0 8px 24px -8px rgba(11, 19, 21, 0.06);
+  --shadow-elevated: 0 12px 32px -8px rgba(11, 19, 21, 0.16);
+}
+
 body {
-  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(11, 110, 79, 0.055), transparent 34%),
+    radial-gradient(circle at 88% 8%, rgba(180, 83, 9, 0.045), transparent 30%);
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: "Space Grotesk", sans-serif;
+  letter-spacing: -0.02em;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural Grid Masthead Background */
+.ledger-masthead {
+  background-color: var(--bg-obsidian);
+  background-image:
+    radial-gradient(ellipse at 85% -10%, rgba(16, 185, 129, 0.18), transparent 52%),
+    radial-gradient(ellipse at 10% 110%, rgba(217, 119, 6, 0.12), transparent 45%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+}
+
+/* Institutional Surface Cards */
+.ledger-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-card);
+}
+
+.kpi-ticket {
+  position: relative;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 0.95rem;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.kpi-ticket::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--border-strong);
+}
+
+.kpi-ticket.kpi-emerald::before {
+  background: linear-gradient(90deg, #0b6e4f, #10b981);
+}
+
+.kpi-ticket.kpi-brass::before {
+  background: linear-gradient(90deg, #b45309, #f59e0b);
+}
+
+.kpi-ticket.kpi-obsidian::before {
+  background: linear-gradient(90deg, #0b1315, #334155);
+}
+
+.kpi-ticket:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-strong);
+}
+
+/* Primary Sovereign Action Buttons */
+.btn-sovereign {
+  background: linear-gradient(180deg, #0e7c59 0%, #095c42 100%);
+  color: #ffffff;
+  border: 1px solid #074733;
+  box-shadow: 0 1px 2px rgba(11, 19, 21, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: all 0.16s ease;
+}
+
+.btn-sovereign:hover {
+  background: linear-gradient(180deg, #0f8a63 0%, #0b694b 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -4px rgba(11, 110, 79, 0.35);
+}
+
+.btn-obsidian {
+  background-color: var(--bg-obsidian);
+  color: #f8fafc;
+  border: 1px solid #1e2d31;
+  transition: all 0.16s ease;
+}
+
+.btn-obsidian:hover {
+  background-color: #18272b;
 }
 
 /* Custom subtle scrollbars */
@@ -13,28 +143,28 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #eceae2;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #c5c2b6;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9c988a;
 }
 
-/* Navigation Role Tabs */
+/* Workspace Navigation Role Tabs */
 .nav-tab-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.6rem 1rem;
+  gap: 0.5rem;
+  padding: 0.58rem 1.05rem;
   border-radius: 0.65rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--ink-secondary);
   background-color: transparent;
   border: 1px solid transparent;
   transition: all 0.16s ease;
@@ -42,15 +172,20 @@ body {
 }
 
 .nav-tab-btn:hover {
-  color: #0f172a;
-  background-color: #f1f5f9;
+  color: var(--ink-primary);
+  background-color: var(--bg-surface-subtle);
+  border-color: var(--border-hairline);
 }
 
 .nav-tab-btn.is-active {
   color: #ffffff;
-  background-color: #312e81;
-  border-color: #4338ca;
-  box-shadow: 0 1px 3px rgba(49, 46, 129, 0.25);
+  background-color: var(--bg-obsidian);
+  border-color: #1f3338;
+  box-shadow: 0 2px 8px rgba(11, 19, 21, 0.18);
+}
+
+.nav-tab-btn.is-active .tab-dot {
+  background-color: #34d399;
 }
 
 /* Phase Badges */
@@ -58,37 +193,38 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.2rem 0.65rem;
+  padding: 0.22rem 0.68rem;
   border-radius: 9999px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
 .phase-commit {
-  background-color: #dbeafe;
-  color: #1e40af;
-  border: 1px solid #93c5fd;
+  background-color: #e6f4ee;
+  color: #08563d;
+  border: 1px solid #9bd6be;
 }
 
 .phase-reveal {
   background-color: #fef3c7;
   color: #92400e;
-  border: 1px solid #fcd34d;
+  border: 1px solid #f6c453;
 }
 
 .phase-awaiting {
-  background-color: #ede9fe;
-  color: #5b21b6;
-  border: 1px solid #c4b5fd;
+  background-color: #f1efe7;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
 }
 
 .phase-finalized {
-  background-color: #d1fae5;
-  color: #065f46;
-  border: 1px solid #6ee7b7;
+  background-color: #0b6e4f;
+  color: #ffffff;
+  border: 1px solid #074f38;
 }
 
 .phase-cancelled {
@@ -97,25 +233,25 @@ body {
   border: 1px solid #fca5a5;
 }
 
-/* Timeline Steps */
+/* 4-Stage Dossier Timeline Steps */
 .timeline-step {
-  background-color: #f8fafc;
-  border-color: #e2e8f0;
-  color: #94a3b8;
+  background-color: var(--bg-surface-subtle);
+  border-color: var(--border-hairline);
+  color: var(--ink-muted);
   transition: all 0.2s ease;
 }
 
 .timeline-step.is-done {
-  background-color: #ecfdf5;
-  border-color: #6ee7b7;
-  color: #065f46;
+  background-color: #ebf7f2;
+  border-color: #8fd3b7;
+  color: #08563d;
 }
 
 .timeline-step.is-active {
-  background-color: #eef2ff;
-  border-color: #6366f1;
-  color: #3730a3;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.16);
+  background-color: var(--bg-obsidian);
+  border-color: var(--bg-obsidian);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(11, 19, 21, 0.16);
 }
 
 .timeline-step.is-cancelled {
@@ -124,48 +260,73 @@ body {
   color: #991b1b;
 }
 
-/* Tender List Cards */
+/* Tender Catalog Cards */
 .tender-card {
-  transition: background-color 0.15s ease, border-left-color 0.15s ease;
-  border-left: 4px solid transparent;
+  transition: all 0.15s ease;
+  border-left: 3px solid transparent;
 }
 
 .tender-card:hover {
-  background-color: #f8fafc;
+  background-color: var(--bg-surface-subtle);
 }
 
 .tender-card.is-selected {
-  background-color: #eef2ff;
-  border-left-color: #4f46e5;
+  background-color: #eef7f3;
+  border-left-color: var(--seal-emerald);
 }
 
 /* Filter Pill Buttons */
 .filter-pill {
-  padding: 0.28rem 0.7rem;
+  padding: 0.3rem 0.78rem;
   border-radius: 9999px;
   font-size: 0.72rem;
   font-weight: 600;
-  color: #475569;
-  background-color: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  color: var(--ink-secondary);
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hairline);
   transition: all 0.15s ease;
 }
 
 .filter-pill:hover {
-  background-color: #e2e8f0;
+  background-color: #eae8df;
+  color: var(--ink-primary);
 }
 
 .filter-pill.is-active {
-  color: #312e81;
-  background-color: #e0e7ff;
-  border-color: #a5b4fc;
+  color: #ffffff;
+  background-color: var(--seal-emerald);
+  border-color: var(--seal-emerald-hover);
 }
 
-/* Toast Notification Animation */
+/* Form Inputs Focus Ring */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--seal-emerald) !important;
+  box-shadow: 0 0 0 3px rgba(11, 110, 79, 0.14) !important;
+}
+
+/* Entrance & Toast Animations */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel {
+  animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @keyframes slideInRight {
   from {
     opacity: 0;
-    transform: translateX(16px);
+    transform: translateX(18px);
   }
   to {
     opacity: 1;
@@ -174,5 +335,5 @@ body {
 }
 
 .toast-item {
-  animation: slideInRight 0.2s ease-out forwards;
+  animation: slideInRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
