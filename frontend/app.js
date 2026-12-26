@@ -1179,7 +1179,10 @@
         return `
           <div
             data-select-tender="${tid}"
-            class="tender-card p-4 cursor-pointer ${isSelected ? "is-selected" : ""}"
+            tabindex="0"
+            role="button"
+            aria-pressed="${isSelected}"
+            class="tender-card px-5 py-4 cursor-pointer ${isSelected ? "is-selected" : ""}"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
@@ -1208,10 +1211,20 @@
       .join("");
 
     el["tender-list-container"].querySelectorAll("[data-select-tender]").forEach((card) => {
-      card.addEventListener("click", async () => {
+      const select = async () => {
         state.selectedTenderId = Number(card.getAttribute("data-select-tender"));
         renderTenderCatalog();
+        el["tender-list-container"]
+          .querySelector(`[data-select-tender="${state.selectedTenderId}"]`)
+          ?.focus({ preventScroll: true });
         await renderSelectedTenderInspector();
+      };
+      card.addEventListener("click", select);
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          select();
+        }
       });
     });
   }
@@ -1479,18 +1492,18 @@
               data-prefill-audit-amount="${bid.revealed ? escapeHtml(ethers.formatEther(bid.revealedAmount)) : ""}"
               class="hover:bg-slate-50 cursor-pointer"
             >
-              <td class="px-3 py-2.5">
+              <td class="px-4 py-3">
                 <div class="font-semibold text-slate-800">#${bid.bidOrder} &middot; ${escapeHtml(company)}</div>
                 <div class="font-mono text-[11px] text-slate-500">${escapeHtml(shortAddr(addr))}</div>
               </td>
-              <td class="px-3 py-2.5">${propHtml}</td>
-              <td class="px-3 py-2.5">${priceHtml}</td>
-              <td class="px-3 py-2.5">
+              <td class="px-4 py-3">${propHtml}</td>
+              <td class="px-4 py-3">${priceHtml}</td>
+              <td class="px-4 py-3">
                 <span class="px-2 py-0.5 rounded text-[10px] font-bold ${
                   bondStyles[bondStatusIdx] || bondStyles[0]
                 }">${BOND_LABELS[bondStatusIdx] || "-"}</span>
               </td>
-              <td class="px-3 py-2.5 text-right">${actionHtml}</td>
+              <td class="px-4 py-3 text-right">${actionHtml}</td>
             </tr>
           `;
         })
@@ -2003,20 +2016,20 @@
         const txHash = ev.transactionHash || "";
         return `
           <tr class="hover:bg-slate-50">
-            <td class="px-4 py-2.5 font-mono text-slate-600">#${ev.blockNumber}</td>
-            <td class="px-4 py-2.5">
+            <td class="px-4 py-3 font-mono text-slate-600">#${ev.blockNumber}</td>
+            <td class="px-4 py-3">
               <span class="px-2 py-0.5 rounded text-[10px] font-bold ${spec.badge}">
                 ${escapeHtml(spec.name)}
               </span>
             </td>
-            <td class="px-4 py-2.5 font-mono font-bold text-slate-800">${escapeHtml(tid)}</td>
-            <td class="px-4 py-2.5 font-mono text-slate-600" title="${escapeHtml(actor)}">
+            <td class="px-4 py-3 font-mono font-bold text-slate-800">${escapeHtml(tid)}</td>
+            <td class="px-4 py-3 font-mono text-slate-600" title="${escapeHtml(actor)}">
               ${escapeHtml(shortAddr(actor))}
             </td>
-            <td class="px-4 py-2.5 text-slate-700 max-w-md truncate" title="${escapeHtml(detail)}">
+            <td class="px-4 py-3 text-slate-700 max-w-md truncate" title="${escapeHtml(detail)}">
               ${escapeHtml(detail)}
             </td>
-            <td class="px-4 py-2.5 font-mono">
+            <td class="px-4 py-3 font-mono">
               <button
                 type="button"
                 data-copy-tx="${escapeHtml(txHash)}"
