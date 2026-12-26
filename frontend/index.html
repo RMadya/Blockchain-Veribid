@@ -43,7 +43,7 @@
           <div class="flex items-center gap-2.5">
             <span class="font-display font-bold text-lg tracking-tight text-white">VeriBid</span>
             <span class="font-mono text-[10px] font-semibold uppercase tracking-widest px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
-              COINTMU &middot; 1912
+              <span id="brand-network">COINTMU &middot; 1912</span>
             </span>
           </div>
           <p class="text-[11px] text-slate-400 hidden md:block truncate">
@@ -69,7 +69,7 @@
           type="button"
           class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition shadow-sm"
         >
-          <span>Switch CointMU (1912)</span>
+          <span id="switch-network-label">Switch CointMU (1912)</span>
         </button>
 
         <!-- Compact Role Badge -->
@@ -236,6 +236,10 @@
         <button type="button" data-tab="public" class="nav-tab-btn is-active">
           <span class="tab-dot w-1.5 h-1.5 rounded-full bg-slate-400"></span>
           <span>Katalog &amp; Audit Publik</span>
+        </button>
+        <button type="button" data-tab="analytics" class="nav-tab-btn">
+          <span class="tab-dot w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+          <span>Blockchain Analytics</span>
         </button>
         <button type="button" data-tab="buyer" id="tab-btn-buyer" class="nav-tab-btn hidden">
           <span class="tab-dot w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -472,6 +476,9 @@
                 >
                   Slash Semua Non-Revealer
                 </button>
+                <button type="button" id="btn-insp-edit" class="hidden btn-sovereign px-4 py-2 rounded-lg text-xs font-semibold">
+                  Edit Metadata
+                </button>
                 <button
                   id="btn-insp-cancel"
                   type="button"
@@ -487,6 +494,19 @@
                   Kirim / Buka Penawaran Vendor &rarr;
                 </button>
               </div>
+
+              <form id="form-tender-edit" class="hidden rounded-lg border border-[#e5e3da] bg-[#f5f4ee] p-4 space-y-3">
+                <label class="block text-xs font-semibold" for="edit-tender-title">Judul</label>
+                <input id="edit-tender-title" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" required />
+                <label class="block text-xs font-semibold" for="edit-tender-description">Deskripsi</label>
+                <textarea id="edit-tender-description" rows="3" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"></textarea>
+                <label class="block text-xs font-semibold" for="edit-tender-cid">CID RKS</label>
+                <input id="edit-tender-cid" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-mono" required />
+                <div class="flex flex-wrap gap-2">
+                  <button type="submit" id="btn-save-tender-edit" class="btn-sovereign rounded-md px-3 py-2 text-xs font-semibold">Simpan Metadata</button>
+                  <button type="button" id="btn-cancel-tender-edit" class="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold">Tutup Editor</button>
+                </div>
+              </form>
 
               <!-- Sealed Envelopes / Bidders Table -->
               <div>
@@ -542,6 +562,7 @@
             >
               <option value="ALL">Semua Event</option>
               <option value="TenderCreated">TenderCreated</option>
+              <option value="TenderMetadataUpdated">TenderMetadataUpdated</option>
               <option value="BidCommitted">BidCommitted</option>
               <option value="BidRevealed">BidRevealed</option>
               <option value="TenderFinalized">TenderFinalized</option>
@@ -1157,6 +1178,239 @@
         </div>
       </div>
     </section>
+  <section id="view-analytics" class="hidden animate-panel space-y-6">
+    <!-- Page Header + Network / Contract Status -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg font-bold text-slate-900">Blockchain Analytics</h1>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+              READ-ONLY · ON-CHAIN DATA
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1 max-w-2xl">
+            Metrik operasional pengadaan yang dihitung langsung dari state Smart Contract dan event log.
+            Seluruh operasi bersifat read-only &mdash; tidak ada transaksi maupun tanda tangan wallet yang diminta.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3 self-start">
+          <div class="text-right">
+            <p class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Terakhir diperbarui</p>
+            <p id="an-last-updated" class="text-xs font-mono font-semibold text-slate-700">Belum pernah</p>
+          </div>
+          <button
+            id="an-btn-refresh"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold transition shadow-sm"
+          >
+            <svg id="an-refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M20 9A8 8 0 006.3 6.3L4 9m16 6l-2.3 2.7A8 8 0 015.6 17" />
+            </svg>
+            <span id="an-refresh-label">Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-slate-100 divide-y sm:divide-y-0 lg:divide-x divide-slate-100">
+        <div class="px-5 py-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Network Status</p>
+          <div class="flex items-center gap-2 mt-1">
+            <span id="an-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="an-status-label" class="text-xs font-semibold text-slate-800">Menghubungkan…</span>
+          </div>
+          <p id="an-rpc-host" class="text-[10px] font-mono text-slate-500 mt-0.5 truncate">—</p>
+        </div>
+        <div class="px-5 py-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Chain / Block</p>
+          <p id="an-chain-name" class="text-xs font-semibold text-slate-800 mt-1">—</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">
+            Chain ID <span id="an-chain-id" class="font-mono">—</span> · Block <span id="an-block-height" class="font-mono">—</span>
+          </p>
+        </div>
+        <div class="px-5 py-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Contract</p>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span id="an-contract-address" class="text-xs font-mono font-semibold text-slate-800 truncate">—</span>
+            <button id="an-btn-copy-contract" type="button" title="Salin alamat kontrak" class="text-slate-500 hover:text-indigo-600 transition shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 8V5a2 2 0 012-2h7a2 2 0 012 2v9a2 2 0 01-2 2h-3M5 8h9a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9a2 2 0 012-2z" />
+              </svg>
+            </button>
+          </div>
+          <p id="an-contract-source" class="text-[10px] text-slate-500 mt-0.5">—</p>
+        </div>
+        <div class="px-5 py-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Indexed History</p>
+          <p id="an-history-range" class="text-xs font-semibold text-slate-800 mt-1">—</p>
+          <p id="an-event-count" class="text-[10px] text-slate-500 mt-0.5">—</p>
+        </div>
+      </div>
+
+      <!-- Indeterminate loading bar -->
+      <div id="an-progress" class="hidden h-0.5 w-full bg-indigo-100 overflow-hidden">
+        <div class="h-full w-1/3 bg-indigo-600 animate-[anSlide_1.1s_ease-in-out_infinite]"></div>
+      </div>
+    </section>
+
+    <!-- Error State -->
+    <div id="an-error-banner" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-start gap-2.5">
+        <svg class="w-4 h-4 text-rose-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9L2.6 17a2 2 0 001.7 3h15.4a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" />
+        </svg>
+        <div>
+          <p class="text-xs font-bold text-rose-800">Gagal memuat data on-chain</p>
+          <p id="an-error-message" class="text-[11px] text-rose-700 mt-0.5 font-mono break-all">—</p>
+        </div>
+      </div>
+      <button id="an-btn-retry" type="button" class="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition shrink-0">
+        Coba Lagi
+      </button>
+    </div>
+
+    <!-- Incomplete History Notice -->
+    <div id="an-history-banner" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] text-amber-900">
+      <strong>Riwayat event tidak lengkap.</strong>
+      <span id="an-history-message"></span>
+    </div>
+
+    <!-- KPI Cards -->
+    <section>
+      <div class="flex items-end justify-between mb-3 gap-3">
+        <div>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600">Key Performance Indicators</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">Dihitung dari <span class="font-mono">getTenders()</span> + event log kontrak</p>
+        </div>
+        <span id="an-symbol-badge" class="text-[11px] font-mono font-semibold text-slate-500 bg-white border border-slate-200 rounded-md px-2 py-1">—</span>
+      </div>
+      <div id="an-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+      <div id="an-kpi-notes" class="mt-3 space-y-1.5"></div>
+    </section>
+
+    <!-- Row 1: Status Distribution + Activity Over Time -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100">
+          <h3 class="text-sm font-bold text-slate-900">Tender Status Distribution</h3>
+          <p class="text-[11px] text-slate-500">Komposisi tender berdasarkan fase lifecycle saat ini</p>
+        </div>
+        <div class="p-5">
+          <div id="an-donut" class="min-h-[240px] flex items-center justify-center">
+            <p class="text-xs text-slate-500">Memuat…</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Tender Activity Over Time</h3>
+            <p class="text-[11px] text-slate-500">Jumlah event TenderCreated, BidCommitted, dan BidRevealed per periode</p>
+          </div>
+          <span id="an-activity-range" class="text-[10px] font-mono text-slate-500 whitespace-nowrap">—</span>
+        </div>
+        <div class="p-5">
+          <div id="an-activity-chart" class="min-h-[260px] overflow-x-auto">
+            <p class="text-xs text-slate-500">Memuat…</p>
+          </div>
+          <div id="an-activity-legend" class="mt-3 flex flex-wrap items-center gap-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 2: Commitment vs Reveal + Bid Bond Statistics -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100">
+          <h3 class="text-sm font-bold text-slate-900">Bid Commitment vs Reveal</h3>
+          <p class="text-[11px] text-slate-500">Perbandingan commitment terkirim dan penawaran yang berhasil dibuka per tender</p>
+        </div>
+        <div class="p-5">
+          <div id="an-commitreveal-chart" class="min-h-[260px] overflow-x-auto">
+            <p class="text-xs text-slate-500">Memuat…</p>
+          </div>
+          <div id="an-commitreveal-legend" class="mt-3 flex flex-wrap items-center gap-4"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100">
+          <h3 class="text-sm font-bold text-slate-900">Bid Bond Statistics</h3>
+          <p class="text-[11px] text-slate-500">Distribusi dana jaminan yang tersimpan, dikembalikan, dan disita</p>
+        </div>
+        <div class="p-5">
+          <div id="an-bond-chart" class="min-h-[260px] flex items-center justify-center">
+            <p class="text-xs text-slate-500">Memuat…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Blockchain Activity Table -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-900">Recent Blockchain Activity</h2>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              LIVE LOGS
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">
+            <span id="an-activity-count">0</span> event terbaru dari kontrak VeriBid · diurutkan dari blok terakhir
+          </p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <label for="an-filter-event" class="sr-only">Filter tipe event</label>
+          <select id="an-filter-event" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">Semua Event</option>
+            <option value="TenderCreated">TenderCreated</option>
+            <option value="BidCommitted">BidCommitted</option>
+            <option value="BidRevealed">BidRevealed</option>
+            <option value="TenderFinalized">TenderFinalized</option>
+            <option value="RefundWithdrawn">RefundWithdrawn</option>
+            <option value="NonRevealerSlashed">NonRevealerSlashed</option>
+            <option value="TenderMetadataUpdated">TenderMetadataUpdated</option>
+              <option value="TenderCancelled">TenderCancelled</option>
+            <option value="VendorRegistered">VendorRegistered</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[520px] overflow-y-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-xs">
+          <thead class="bg-slate-50 text-slate-600 font-semibold sticky top-0 z-10">
+            <tr>
+              <th class="px-4 py-2.5 text-left">Event</th>
+              <th class="px-4 py-2.5 text-left">Tender</th>
+              <th class="px-4 py-2.5 text-left">Wallet</th>
+              <th class="px-4 py-2.5 text-left">Tx Hash</th>
+              <th class="px-4 py-2.5 text-right">Block</th>
+              <th class="px-4 py-2.5 text-left">Timestamp</th>
+              <th class="px-4 py-2.5 text-center">Explorer</th>
+            </tr>
+          </thead>
+          <tbody id="an-activity-body" class="divide-y divide-slate-100 bg-white">
+            <tr>
+              <td colspan="7" class="px-4 py-8 text-center text-slate-500">Belum ada log event yang dimuat.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="text-[11px] text-slate-500 leading-relaxed">
+      <strong class="text-slate-500">Metodologi:</strong> KPI dihitung ulang setiap refresh dari
+      <span class="font-mono">tenderCount()</span>, <span class="font-mono">getTenders(offset, limit)</span>, dan
+      <span class="font-mono">eth_getLogs</span> pada rentang blok terbatas sejak blok deployment kontrak.
+      Nilai moneter disimpan sebagai <span class="font-mono">BigInt</span> (wei) hingga tahap format tampilan.
+    </p>
+  </section>
   </main>
 
   <!-- ===================================================================== -->
@@ -1363,11 +1617,12 @@
   <footer class="border-t border-[#dfddd4] bg-[#faf9f5] py-4 mt-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <span><strong class="text-slate-700 font-display">VeriBid Procurement</strong> &mdash; Domain-Separated Commit-Reveal Protocol</span>
-      <span class="font-mono text-[11px]">CointMU Devnet &middot; Chain ID 1912 &middot; EVM Paris</span>
+      <span id="footer-network" class="font-mono text-[11px]">CointMU Devnet &middot; Chain ID 1912 &middot; EVM Paris</span>
     </div>
   </footer>
 
   <!-- Main Application Script -->
-  <script src="./app.js?v=3.0"></script>
+  <script src="./analytics.js"></script>
+  <script src="./app.js?v=3.1"></script>
 </body>
 </html>

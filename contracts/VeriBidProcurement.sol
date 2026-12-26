@@ -150,6 +150,7 @@ contract VeriBidProcurement is AccessControl, ReentrancyGuard {
     error InvalidTenderPhase(uint256 tenderId, TenderPhase expected, TenderPhase actual);
     error TenderAlreadyFinalized(uint256 tenderId);
     error TenderAlreadyCancelled(uint256 tenderId);
+    error TenderHasBids(uint256 tenderId);
     error ZeroCommitmentHash();
     error AlreadyCommitted(uint256 tenderId, address vendor);
     error IncorrectBidBond(uint256 expected, uint256 provided);
@@ -191,6 +192,15 @@ contract VeriBidProcurement is AccessControl, ReentrancyGuard {
         uint256 commitDeadline,
         uint256 revealDeadline,
         string rksCid
+    );
+
+    event TenderMetadataUpdated(
+        uint256 indexed tenderId,
+        address indexed buyer,
+        string title,
+        string description,
+        string rksCid,
+        uint256 timestamp
     );
 
     event TenderCancelled(
@@ -438,6 +448,29 @@ contract VeriBidProcurement is AccessControl, ReentrancyGuard {
             t.revealDeadline,
             t.rksCid
         );
+    }
+
+    /**
+     * @notice Lets the owning buyer correct descriptive metadata before the first commitment.
+     * @dev Financial terms and phase deadlines are fixed at creation.
+     */
+    function updateTenderMetadata(
+        uint256 tenderId,
+        string calldata title,
+        string calldata description,
+        string calldata rksCid
+    ) external tenderExists(tenderId) inCommitPhase(tenderId) {
+        Tender storage t = tenders[tenderId];
+        if (msg.sender != t.buyer) revert UnauthorizedTenderBuyer(tenderId, msg.sender);
+        _checkRole(BUYER_ROLE);
+        if (t.totalCommits != 0) revert TenderHasBids(tenderId);
+        if (bytes(title).length == 0) revert EmptyTitle();
+        if (bytes(rksCid).length == 0) revert EmptyRksCid();
+
+        t.title = title;
+        t.description = description;
+        t.rksCid = rksCid;
+        emit TenderMetadataUpdated(tenderId, msg.sender, title, description, rksCid, block.timestamp);
     }
 
     /**

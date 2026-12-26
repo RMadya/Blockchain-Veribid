@@ -48,6 +48,9 @@ async function main() {
 
   const networkInfo = await ethers.provider.getNetwork();
   const chainId = Number(networkInfo.chainId);
+  const rpcUrl = network.name === "cointmu" ? new URL((process.env.COINTMU_RPC_URL || "").trim()) : null;
+  const isLocal = rpcUrl && ["127.0.0.1", "localhost", "[::1]"].includes(rpcUrl.hostname) &&
+    !rpcUrl.username && !rpcUrl.password && !rpcUrl.search && !rpcUrl.hash;
   const balanceWei = await ethers.provider.getBalance(deployer.address);
 
   console.log("=================================================================");
@@ -94,12 +97,13 @@ async function main() {
     deploymentTxHash: deployTx ? deployTx.hash : null,
     deployBlock,
     deployedAt: new Date().toISOString(),
+    ...(isLocal ? { rpcUrl: rpcUrl.href } : {}),
     abi: contractArtifact.abi,
   };
 
   const frontendAbiDir = path.join(__dirname, "..", "frontend", "abi");
   fs.mkdirSync(frontendAbiDir, { recursive: true });
-  const frontendAbiPath = path.join(frontendAbiDir, "VeriBidProcurement.json");
+  const frontendAbiPath = path.join(frontendAbiDir, isLocal ? "VeriBidProcurement.local.json" : "VeriBidProcurement.json");
   fs.writeFileSync(frontendAbiPath, JSON.stringify(payload, null, 2), "utf8");
 
   const deploymentsDir = path.join(__dirname, "..", "deployments");

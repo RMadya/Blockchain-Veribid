@@ -12,6 +12,7 @@ yarn.lock
 artifacts/
 cache/
 deployments/*.json
+frontend/abi/VeriBidProcurement.local.json
 typechain-types/
 coverage/
 coverage.json
