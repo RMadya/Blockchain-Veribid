@@ -24,4 +24,4 @@ Deployment ke URL loopback menghasilkan `frontend/abi/VeriBidProcurement.local.j
 
 `npm test` menjalankan 22 tes analytics, 15 tes CRUD, dan 28 tes lifecycle resmi. Seeder `npx hardhat run scripts/seed-analytics-demo.js --network cointmu` berjalan pada deployment loopback yang masih kosong dan menghasilkan enam tender dalam berbagai fase, dengan transaksi komitmen, reveal, finalisasi, refund, slashing, dan pembatalan.
 
-Lihat [panduan presentasi](./PRESENTATION_GUIDE.md) untuk alur demo dan nilai acuan.
+Lihat [petunjuk demo lokal](../README.md#menjalankan-demo-lokal) untuk penyiapan dan [laporan kepatuhan](./REQUIREMENTS_COMPLIANCE_REPORT.md#5-analytics-verification) untuk angka pembanding.

@@ -8,7 +8,7 @@ The 27 December checkpoint adds the Bid Bond eligibility breakdown and Audit Tra
 
 ## 1. Requirements traceability matrix
 
-Source abbreviations used below are `C` [contracts/VeriBidProcurement.sol](./contracts/VeriBidProcurement.sol), `UI` [frontend/app.js](./frontend/app.js), `HTML` [frontend/index.html](./frontend/index.html), `AN` [frontend/analytics.js](./frontend/analytics.js), `T` [test/VeriBidProcurement.test.js](./test/VeriBidProcurement.test.js), `D` [test/tender-crud.test.js](./test/tender-crud.test.js), and `A` [test/analytics.test.js](./test/analytics.test.js). A colon in a reference denotes a source line. Browser and live RPC evidence are identified explicitly where there is no corresponding repository automated test.
+Source abbreviations used below are `C` [contracts/VeriBidProcurement.sol](../contracts/VeriBidProcurement.sol), `UI` [frontend/app.js](../frontend/app.js), `HTML` [frontend/index.html](../frontend/index.html), `AN` [frontend/analytics.js](../frontend/analytics.js), `T` [test/VeriBidProcurement.test.js](../test/VeriBidProcurement.test.js), `D` [test/tender-crud.test.js](../test/tender-crud.test.js), and `A` [test/analytics.test.js](../test/analytics.test.js). A colon in a reference denotes a source line. Browser and live RPC evidence are identified explicitly where there is no corresponding repository automated test.
 
 | Requirement | Source and component | Executed test or evidence | Result |
 |---|---|---|---|
@@ -42,14 +42,14 @@ Source abbreviations used below are `C` [contracts/VeriBidProcurement.sol](./con
 
 | Stack | Source | Executed or inspected evidence | Result |
 |---|---|---|---|
-| Solidity `^0.8.20` | C:2, [hardhat.config.js:90](./hardhat.config.js#L90) | Compile command and current deployed artifact build info identified `0.8.20+commit.a1b79de6`. | PASS |
-| OpenZeppelin `AccessControl` | C:4/15, [package.json:33](./package.json#L33) | Installed `5.6.1`. T:59–185 exercised roles in full suite. | PASS |
+| Solidity `^0.8.20` | C:2, [hardhat.config.js:90](../hardhat.config.js#L90) | Compile command and current deployed artifact build info identified `0.8.20+commit.a1b79de6`. | PASS |
+| OpenZeppelin `AccessControl` | C:4/15, [package.json:33](../package.json#L33) | Installed `5.6.1`. T:59–185 exercised roles in full suite. | PASS |
 | OpenZeppelin `ReentrancyGuard` | C:5/15/506/554/625/656/693 | Installed `5.6.1`. Modifiers verified in source and refund/slash behavior passed. A dedicated callback test was not run. | PASS for guard integration |
-| `EVM Paris` | [hardhat.config.js:98](./hardhat.config.js#L98) | Runtime artifact matched live bytecode. Its build input sets `evmVersion: paris`. The same bytecode deployed to an isolated 1912 EVM fixture. Shared-node interoperability remains unverified. | PASS for target and local execution |
-| Hardhat | [package.json:5–11](./package.json#L5), [hardhat.config.js:73](./hardhat.config.js#L73) | Project runner `2.30.0`. `npm run compile` and full regression suites executed. | PASS |
+| `EVM Paris` | [hardhat.config.js:98](../hardhat.config.js#L98) | Runtime artifact matched live bytecode. Its build input sets `evmVersion: paris`. The same bytecode deployed to an isolated 1912 EVM fixture. Shared-node interoperability remains unverified. | PASS for target and local execution |
+| Hardhat | [package.json:5–11](../package.json#L5), [hardhat.config.js:73](../hardhat.config.js#L73) | Project runner `2.30.0`. `npm run compile` and full regression suites executed. | PASS |
 | Ethers.js v6 | HTML:20, UI:317, UI:615, UI:752 | Browser `6.13.4` and Node `6.17.0` measured. Browser RPC, wallet, and hashing ran. | PASS |
-| Mocha and Chai | T:1, D:1, A:1, Hardhat toolbox dependency in [package.json:27](./package.json#L27) | Mocha `11.8.2`, Chai `4.5.0`, 64 tests passed in both final suites. | PASS |
-| CointMU Devnet, official chain ID `1912` | [.env.example:11](./.env.example#L11), [hardhat.config.js:73–84](./hardhat.config.js#L73), UI:13/533–552, [scripts/deploy.js:51–53](./scripts/deploy.js#L51) | Official default confirmed and local 1912 simulation executed. Running CLI-backed loopback reports `31337`. No shared 1912 deployment or signed action executed. | PARTIAL |
+| Mocha and Chai | T:1, D:1, A:1, Hardhat toolbox dependency in [package.json:27](../package.json#L27) | Mocha `11.8.2`, Chai `4.5.0`, 64 tests passed in both final suites. | PASS |
+| CointMU Devnet, official chain ID `1912` | [.env.example:11](../.env.example#L11), [hardhat.config.js:73–84](../hardhat.config.js#L73), UI:13/533–552, [scripts/deploy.js:51–53](../scripts/deploy.js#L51) | Official default confirmed and local 1912 simulation executed. Running CLI-backed loopback reports `31337`. No shared 1912 deployment or signed action executed. | PARTIAL |
 | IPFS with Pinata and offline simulation | UI:2028–2125, HTML:730/862 | Simulated CID creation and file checks executed in Chrome. Live Pinata upload and document retrieval not tested. | PARTIAL |
 | HTML5, Tailwind CSS, Vanilla JavaScript | HTML:1/17/1625–1626, UI:7 and AN:24 | Served static HTML and exercised both scripts in Chrome `159.0.8154.113`. Prior mobile layout smoke passed. Tailwind and browser Ethers depend on CDN availability. | PASS for stack |
 
@@ -142,6 +142,8 @@ The observed difference is explained by the installed CLI and its bundled Hardha
 | Production assurances | Legal KYB checks, cross-wallet collusion prevention, live document availability, malicious callback testing, scale testing, and shared Devnet compatibility remain outside the demonstrated guarantees. |
 
 ## 10. Individual contribution summary
+
+HaritsTama contributed the group frontend redesign in [PR #1](https://github.com/RMadya/Blockchain-Veribid/pull/1). axen4u contributed the Analytics and CRUD work described below in [PR #2](https://github.com/RMadya/Blockchain-Veribid/pull/2). The commits of both authors were retained through [PR #3](https://github.com/RMadya/Blockchain-Veribid/pull/3).
 
 The individual contribution adds the read-only 11-KPI dashboard, four charts, event indexing and filters, owner-only metadata update, and the update's audit event, tests, and documentation. It integrates with the group's existing create/read/cancel, role, settlement, wallet and document flows. Audit changes were limited to analytics behavior on incomplete log history, the test fixture's chain-ID assumption, the auditor's configured chain domain, and precise offline CID verification wording. The audit did not change settlement rules, access-control policy, or contract architecture.
 
