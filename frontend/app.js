@@ -10,9 +10,8 @@
   // =========================================================================
   // CONSTANTS & CONFIGURATION KEYS
   // =========================================================================
-  const TARGET_CHAIN_ID = 1912;
-  const TARGET_CHAIN_HEX = "0x778";
-  const TARGET_NETWORK_NAME = "CointMU Devnet";
+  const DEFAULT_CHAIN_ID = 1912;
+  const DEFAULT_NETWORK_NAME = "CointMU Devnet";
   const NATIVE_SYMBOL = "CMU";
 
   const PINATA_PIN_URL = "https://api.pinata.cloud/pinning/pinFileToIPFS";
@@ -62,6 +61,10 @@
   // =========================================================================
   const state = {
     abi: null,
+    targetChainId: DEFAULT_CHAIN_ID,
+    targetNetworkName: DEFAULT_NETWORK_NAME,
+    localDeployment: false,
+    editTenderId: null,
     artifactAddress: "",
     artifactDeployBlock: 0,
     contractAddress: "",
@@ -96,6 +99,8 @@
     vendors: [],
     myParticipations: [],
     auditLogs: [],
+    auditCursor: null,
+    auditRefresh: null,
 
     chainTimeOffset: 0,
     countdownIntervalId: null,
@@ -206,6 +211,17 @@
       "btn-load-local-secret",
       "reveal-secret-salt",
       "reveal-precheck-box",
+      "view-analytics",
+      "brand-network",
+      "switch-network-label",
+      "footer-network",
+      "btn-insp-edit",
+      "form-tender-edit",
+      "edit-tender-title",
+      "edit-tender-description",
+      "edit-tender-cid",
+      "btn-save-tender-edit",
+      "btn-cancel-tender-edit",
       "vendor-my-bids-list",
       "form-register-vendor",
       "kyb-vendor-address",
@@ -315,7 +331,7 @@
       const bidWei = ethers.parseEther(String(bidAmountEtherStr).trim());
       const checksumVendor = ethers.getAddress(vendorAddress);
       const checksumContract = ethers.getAddress(state.contractAddress);
-      const activeChainId = BigInt(state.chainId || TARGET_CHAIN_ID);
+      const activeChainId = BigInt(state.targetChainId);
 
       const hash = ethers.keccak256(
         ethers.AbiCoder.defaultAbiCoder().encode(
@@ -399,6 +415,9 @@
     if (err.code === "ACTION_REJECTED" || err.code === 4001) {
       return "Transaksi dibatalkan oleh pengguna di MetaMask.";
     }
+    if ([err.code, err.error?.code, err.info?.error?.code].includes(4100)) {
+      return `Izinkan akun aktif dan jaringan ${state.targetNetworkName} untuk situs ini di MetaMask.`;
+    }
 
     const candidates = [
       err.data,
@@ -440,6 +459,8 @@
               return `CannotSlashRevealedBid: Vendor yang jujur melakukan Reveal tidak dapat di-slash.`;
             case "NothingToSlash":
               return `NothingToSlash: Tidak ada vendor non-revealer tersisa untuk di-slash.`;
+            case "TenderHasBids":
+              return "Metadata terkunci karena tender sudah menerima penawaran.";
             case "UnauthorizedTenderBuyer":
               return `UnauthorizedTenderBuyer: Hanya Buyer pemilik tender yang berhak menjalankan aksi ini.`;
             case "AccessControlUnauthorizedAccount":
@@ -510,9 +531,33 @@
     const savedTxHash = localStorage.getItem(STORAGE_KEYS.ARTIFACT_TX_HASH) || "";
 
     try {
-      const resp = await fetch("./abi/VeriBidProcurement.json", { cache: "no-store" });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const artifact = await resp.json();
+      let artifact;
+      if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+        try {
+          const response = await fetch("./abi/VeriBidProcurement.local.json", { cache: "no-store" });
+          if (response.ok) {
+            const local = await response.json();
+            const rpc = new URL(local.rpcUrl);
+            if (["http:", "https:"].includes(rpc.protocol) &&
+                ["localhost", "127.0.0.1", "[::1]"].includes(rpc.hostname) &&
+                Number.isSafeInteger(local.chainId) && local.chainId > 0 &&
+                ethers.isAddress(local.address) && Array.isArray(local.abi)) {
+              artifact = local;
+              state.targetChainId = local.chainId;
+              state.targetNetworkName = "CointMU Local";
+              state.localDeployment = true;
+              state.customRpcUrl ||= rpc.href;
+            }
+          }
+        } catch {
+          // The official deployment artifact is used if there is no valid local deployment.
+        }
+      }
+      if (!artifact) {
+        const response = await fetch("./abi/VeriBidProcurement.json", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        artifact = await response.json();
+      }
 
       state.abi = artifact.abi || null;
       state.artifactAddress = (artifact.address || "").trim();
@@ -535,6 +580,9 @@
     }
 
     state.contractAddress = ethers.isAddress(savedAddr) ? ethers.getAddress(savedAddr) : "";
+    el["brand-network"].textContent = `COINTMU \u00b7 ${state.targetChainId}`;
+    el["switch-network-label"].textContent = `Switch CointMU (${state.targetChainId})`;
+    el["footer-network"].textContent = `${state.targetNetworkName} \u00b7 Chain ID ${state.targetChainId} \u00b7 EVM Paris`;
     syncSettingsFormUI();
   }
 
@@ -597,7 +645,7 @@
       await window.ethereum.request({ method: "eth_requestAccounts" });
       await syncWalletConnectionSilent();
 
-      if (state.chainId !== TARGET_CHAIN_ID) {
+      if (state.chainId !== state.targetChainId) {
         await switchOrAddCointmuNetwork();
       }
 
@@ -609,11 +657,12 @@
 
   async function switchOrAddCointmuNetwork() {
     if (!window.ethereum) return;
+    const refreshLocalPermissions = state.localDeployment && state.account && state.chainId !== state.targetChainId;
 
     try {
       await window.ethereum.request({
         method: "wallet_switchEthereumChain",
-        params: [{ chainId: TARGET_CHAIN_HEX }],
+        params: [{ chainId: ethers.toQuantity(state.targetChainId) }],
       });
       await syncWalletConnectionSilent();
     } catch (switchErr) {
@@ -623,7 +672,7 @@
           el["cfg-rpc-url"].focus();
           showToast(
             "Tambahkan URL RPC CointMU",
-            "Jaringan CointMU (1912) belum terdaftar di MetaMask. Isi URL RPC CointMU Anda di Pengaturan lalu simpan.",
+            `Jaringan CointMU (${state.targetChainId}) belum terdaftar di MetaMask. Isi URL RPC di Pengaturan.`,
             "warning"
           );
           return;
@@ -634,8 +683,8 @@
             method: "wallet_addEthereumChain",
             params: [
               {
-                chainId: TARGET_CHAIN_HEX,
-                chainName: TARGET_NETWORK_NAME,
+                chainId: ethers.toQuantity(state.targetChainId),
+                chainName: state.targetNetworkName,
                 nativeCurrency: {
                   name: "CointMU",
                   symbol: NATIVE_SYMBOL,
@@ -651,6 +700,15 @@
         }
       } else {
         showToast("Pindah Jaringan Dibatalkan", decodeContractError(switchErr), "warning");
+      }
+    }
+
+    if (refreshLocalPermissions && state.chainId === state.targetChainId) {
+      try {
+        await window.ethereum.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+        await syncWalletConnectionSilent();
+      } catch (error) {
+        showToast("Izin Jaringan MetaMask", decodeContractError(error), "warning");
       }
     }
   }
@@ -675,12 +733,13 @@
       return;
     }
 
-    // Prefer MetaMask provider when on Chain ID 1912; fall back to optional user-configured RPC URL
-    if (state.browserProvider && state.chainId === TARGET_CHAIN_ID) {
+    // The local deployment has a direct, verified RPC for fresh reads after mining.
+    const useLocalRpc = state.localDeployment && state.customRpcUrl;
+    if (!useLocalRpc && state.browserProvider && state.chainId === state.targetChainId) {
       state.readProvider = state.browserProvider;
     } else if (state.customRpcUrl) {
       try {
-        state.readProvider = new ethers.JsonRpcProvider(state.customRpcUrl);
+        state.readProvider = new ethers.JsonRpcProvider(state.customRpcUrl, undefined, { cacheTimeout: -1 });
       } catch {
         state.readProvider = null;
       }
@@ -688,11 +747,16 @@
 
     if (!state.readProvider) {
       state.contractStatusReason =
-        state.account && state.chainId !== TARGET_CHAIN_ID ? "WRONG_CHAIN" : "NO_PROVIDER";
+        state.account && state.chainId !== state.targetChainId ? "WRONG_CHAIN" : "NO_PROVIDER";
       return;
     }
 
     try {
+      const network = await state.readProvider.getNetwork();
+      if (Number(network.chainId) !== state.targetChainId) {
+        state.contractStatusReason = "WRONG_RPC_CHAIN";
+        return;
+      }
       const code = await state.readProvider.getCode(state.contractAddress);
       if (!code || code === "0x" || code === "0x0") {
         state.contractStatusReason = "NO_BYTECODE";
@@ -703,7 +767,7 @@
       state.contractStatusReason = "READY";
       state.contractRead = new ethers.Contract(state.contractAddress, state.abi, state.readProvider);
 
-      if (state.signer && state.chainId === TARGET_CHAIN_ID) {
+      if (state.signer && state.chainId === state.targetChainId) {
         state.contractWrite = new ethers.Contract(state.contractAddress, state.abi, state.signer);
       }
     } catch {
@@ -731,6 +795,7 @@
     if (gen !== state.syncGeneration) return;
 
     updateContractDiagnosticCard();
+    syncAnalyticsContext();
 
     if (!state.contractVerified || !state.contractRead) {
       clearContractDataViews();
@@ -742,7 +807,7 @@
 
   async function updateNavbarAndWalletKpi() {
     const isConnected = Boolean(state.account);
-    const isTargetChain = state.chainId === TARGET_CHAIN_ID;
+    const isTargetChain = state.chainId === state.targetChainId;
 
     el["kpi-contract-short"].textContent = state.contractAddress
       ? `Kontrak: ${shortAddr(state.contractAddress)}`
@@ -754,7 +819,7 @@
       el["btn-switch-network"].classList.add("hidden");
     } else if (isConnected && isTargetChain) {
       el["network-dot"].className = "w-2 h-2 rounded-full bg-emerald-400";
-      el["network-label"].textContent = `${TARGET_NETWORK_NAME} (${TARGET_CHAIN_ID})`;
+      el["network-label"].textContent = `${state.targetNetworkName} (${state.targetChainId})`;
       el["btn-switch-network"].classList.add("hidden");
     } else if (isConnected && !isTargetChain) {
       el["network-dot"].className = "w-2 h-2 rounded-full bg-amber-400";
@@ -763,8 +828,8 @@
       el["btn-switch-network"].classList.add("inline-flex");
     } else {
       el["network-dot"].className = "w-2 h-2 rounded-full bg-slate-500";
-      el["network-label"].textContent = state.chainId === TARGET_CHAIN_ID
-        ? `${TARGET_NETWORK_NAME} (Siap)`
+      el["network-label"].textContent = state.chainId === state.targetChainId
+        ? `${state.targetNetworkName} (Siap)`
         : "Wallet Belum Terhubung";
       el["btn-switch-network"].classList.add("hidden");
     }
@@ -782,7 +847,7 @@
           el["kpi-wallet-balance"].textContent = `- ${NATIVE_SYMBOL}`;
         }
       } else {
-        el["kpi-wallet-balance"].textContent = `Pindah ke Chain ${TARGET_CHAIN_ID}`;
+        el["kpi-wallet-balance"].textContent = `Pindah ke Chain ${state.targetChainId}`;
       }
     } else {
       el["wallet-dot"].classList.add("hidden");
@@ -907,15 +972,32 @@
     return "public";
   }
 
+  function syncAnalyticsContext() {
+    window.VeriBidAnalytics.configure({
+      provider: state.contractVerified ? state.readProvider : null,
+      rpcUrl: state.customRpcUrl,
+      contractAddress: state.contractAddress,
+      abi: state.abi,
+      chainId: state.targetChainId,
+      chainName: state.targetNetworkName,
+      symbol: NATIVE_SYMBOL,
+      addressSource: state.contractAddress === state.artifactAddress ? "Deployment" : "Pengaturan",
+      deployBlock: state.contractAddress === state.artifactAddress ? state.artifactDeployBlock : null,
+    });
+    if (state.activeTab === "analytics") window.VeriBidAnalytics.refresh();
+  }
+
   function switchWorkspaceTab(tabKey) {
     state.activeTab = tabKey;
-    const views = ["public", "buyer", "vendor", "kyb", "admin"];
+    const views = ["public", "buyer", "vendor", "kyb", "admin", "analytics"];
     for (const v of views) {
       el[`view-${v}`].classList.toggle("hidden", v !== tabKey);
     }
     el["workspace-tabs"].querySelectorAll("[data-tab]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.getAttribute("data-tab") === tabKey);
     });
+    if (tabKey === "analytics") window.VeriBidAnalytics.activate();
+    else window.VeriBidAnalytics.deactivate();
   }
 
   function updateContractDiagnosticCard() {
@@ -931,9 +1013,13 @@
         el["contract-status-desc"].textContent =
           "Alamat kontrak pada frontend/abi/VeriBidProcurement.json masih kosong. Jalankan script deploy ke CointMU Devnet atau isi alamat kontrak di Pengaturan.";
         break;
+      case "WRONG_RPC_CHAIN":
+        el["contract-status-title"].textContent = "Chain ID RPC tidak sesuai";
+        el["contract-status-desc"].textContent = `Gunakan RPC untuk Chain ID ${state.targetChainId}.`;
+        break;
       case "WRONG_CHAIN":
-        el["contract-status-title"].textContent = "Jaringan MetaMask Belum di CointMU Devnet (1912)";
-        el["contract-status-desc"].textContent = `Wallet Anda sedang berada di Chain ID ${state.chainId}. Klik tombol "Switch CointMU (1912)" di navbar atas.`;
+        el["contract-status-title"].textContent = `Jaringan MetaMask belum di ${state.targetNetworkName} (${state.targetChainId})`;
+        el["contract-status-desc"].textContent = `Wallet Anda sedang berada di Chain ID ${state.chainId}. Klik tombol "Switch CointMU (${state.targetChainId})" di navbar atas.`;
         break;
       case "NO_PROVIDER":
         el["contract-status-title"].textContent = "Hubungkan MetaMask untuk Memuat Data On-Chain";
@@ -961,6 +1047,7 @@
     state.vendors = [];
     state.myParticipations = [];
     state.auditLogs = [];
+    state.auditCursor = null;
     el["kpi-total-tenders"].textContent = "0";
     el["kpi-active-tenders"].textContent = "0 Tender Aktif";
     el["kpi-escrow-balance"].textContent = `0 ${NATIVE_SYMBOL}`;
@@ -1029,7 +1116,9 @@
       renderBuyerManagedTenders();
       renderVendorControlsAndBids();
       renderKybDirectory();
-      await fetchAndRenderAuditLogs(latestBlock ? Number(latestBlock.number) : 0);
+      if (gen !== state.syncGeneration) return;
+      await refreshAuditTrail();
+      if (gen !== state.syncGeneration) return;
       startCountdownTicker();
       await refreshAuditorVerifier();
       await refreshRevealPrecheck();
@@ -1130,6 +1219,7 @@
   async function renderSelectedTenderInspector() {
     const tender = state.tenders.find((t) => Number(t.id) === state.selectedTenderId);
     if (!tender || !state.contractVerified) {
+      closeTenderEditor();
       el["tender-inspector"].classList.add("hidden");
       el["tender-empty-inspector"].classList.remove("hidden");
       return;
@@ -1197,6 +1287,7 @@
     const canCancel = isOwnerOrAdmin && phase === 0 && !tender.cancelled;
     const canVendorJump = state.roles.isVendor && state.account?.toLowerCase() !== tender.buyer.toLowerCase();
 
+    updateTenderEditAccess(tender, phase);
     el["btn-insp-finalize"].classList.toggle("hidden", !canFinalize);
     el["btn-insp-cancel"].classList.toggle("hidden", !canCancel);
     el["btn-insp-go-vendor"].classList.toggle("hidden", !canVendorJump);
@@ -1205,11 +1296,69 @@
     await renderInspectorBiddersTable(tender, phase, isOwnerOrAdmin);
 
     const anyActionVisible =
+      !el["btn-insp-edit"].classList.contains("hidden") ||
       !el["btn-insp-finalize"].classList.contains("hidden") ||
       !el["btn-insp-slash-all"].classList.contains("hidden") ||
       !el["btn-insp-cancel"].classList.contains("hidden") ||
       !el["btn-insp-go-vendor"].classList.contains("hidden");
     el["insp-actions-bar"].classList.toggle("hidden", !anyActionVisible);
+  }
+
+  function canEditTender(tender, phase) {
+    return Boolean(tender && state.contractWrite?.interface.hasFunction("updateTenderMetadata") &&
+      state.roles.isBuyer && state.account?.toLowerCase() === tender.buyer.toLowerCase() &&
+      phase === 0 && tender.totalCommits === 0n);
+  }
+
+  function updateTenderEditAccess(tender, phase) {
+    const enabled = canEditTender(tender, phase);
+    el["btn-insp-edit"].classList.toggle("hidden", !enabled);
+    if (!enabled || state.editTenderId !== Number(tender.id)) closeTenderEditor();
+  }
+
+  function closeTenderEditor() {
+    state.editTenderId = null;
+    el["form-tender-edit"].classList.add("hidden");
+  }
+
+  function openTenderEditor() {
+    const tender = state.tenders.find((item) => Number(item.id) === state.selectedTenderId);
+    if (!tender || !canEditTender(tender, computeEffectivePhase(tender, getChainNow()))) return;
+    state.editTenderId = Number(tender.id);
+    el["edit-tender-title"].value = tender.title;
+    el["edit-tender-description"].value = tender.description;
+    el["edit-tender-cid"].value = tender.rksCid;
+    el["form-tender-edit"].classList.remove("hidden");
+    el["edit-tender-title"].focus();
+  }
+
+  async function handleTenderEdit(event) {
+    event.preventDefault();
+    const id = state.editTenderId;
+    const tender = state.tenders.find((item) => Number(item.id) === id);
+    if (!tender || !canEditTender(tender, computeEffectivePhase(tender, getChainNow()))) return;
+    const title = el["edit-tender-title"].value.trim();
+    const description = el["edit-tender-description"].value.trim();
+    const rawCid = el["edit-tender-cid"].value.trim();
+    const cid = sanitizeCid(rawCid);
+    if (!title || !cid || cid !== rawCid) {
+      showToast("Metadata belum valid", "Isi judul dan CID RKS yang valid.", "warning");
+      return;
+    }
+    const button = el["btn-save-tender-edit"];
+    button.disabled = true;
+    try {
+      if (!(await ensureWriteReady()) || state.editTenderId !== id) return;
+      const transaction = await state.contractWrite.updateTenderMetadata(id, title, description, cid);
+      await transaction.wait();
+      closeTenderEditor();
+      showToast("Metadata diperbarui", `Tender #${id} diperbarui pada blockchain.`, "success");
+      await syncFullApplicationState();
+    } catch (error) {
+      showToast("Gagal memperbarui metadata", decodeContractError(error), "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function updateInspectorHeaderAndTimeline(tender, phase, nowSec) {
@@ -1659,56 +1808,79 @@
   // =========================================================================
   // AUDIT TRAIL (SAFE BLOCK RANGE QUERYING)
   // =========================================================================
-  async function fetchAndRenderAuditLogs(latestBlockNumber) {
-    if (!state.contractVerified || !state.contractRead) return;
-
-    const specs = [
+  const AUDIT_EVENTS = new Map([
       { name: "TenderCreated", badge: "bg-[#e6f4ee] text-[#08563d]" },
       { name: "BidCommitted", badge: "bg-blue-100 text-blue-800" },
       { name: "BidRevealed", badge: "bg-amber-100 text-amber-800" },
       { name: "TenderFinalized", badge: "bg-emerald-100 text-emerald-800" },
       { name: "NonRevealerSlashed", badge: "bg-rose-100 text-rose-800" },
       { name: "RefundWithdrawn", badge: "bg-teal-100 text-teal-800" },
+      { name: "TenderMetadataUpdated", badge: "bg-cyan-100 text-cyan-800" },
       { name: "TenderCancelled", badge: "bg-red-100 text-red-800" },
       { name: "VendorRegistered", badge: "bg-amber-100 text-amber-800" },
       { name: "VendorRevoked", badge: "bg-slate-200 text-slate-800" },
       { name: "RoleGranted", badge: "bg-slate-100 text-slate-700" },
       { name: "RoleRevoked", badge: "bg-slate-200 text-slate-700" },
-    ];
+  ].map((spec) => [spec.name, spec]));
 
-    const fromBlock =
-      state.artifactDeployBlock > 0
-        ? state.artifactDeployBlock
-        : Math.max(0, latestBlockNumber - 5000);
+  function refreshAuditTrail() {
+    const { contractRead, readProvider, syncGeneration } = state;
+    if (!state.contractVerified || !contractRead) return;
+    if (state.auditRefresh?.generation === syncGeneration) return state.auditRefresh.promise;
 
-    try {
-      const results = await Promise.all(
-        specs.map(async (spec) => {
-          if (typeof state.contractRead.filters[spec.name] !== "function") return [];
-          const filter = state.contractRead.filters[spec.name]();
-          try {
-            const logs = await state.contractRead.queryFilter(filter, fromBlock, "latest");
-            return logs.map((ev) => ({ spec, ev }));
-          } catch {
-            const fallbackStart = Math.max(0, latestBlockNumber - 1000);
-            const logs = await state.contractRead.queryFilter(filter, fallbackStart, "latest");
-            return logs.map((ev) => ({ spec, ev }));
-          }
-        })
-      );
-
-      state.auditLogs = results.flat().sort((a, b) => {
-        if (b.ev.blockNumber !== a.ev.blockNumber) {
-          return b.ev.blockNumber - a.ev.blockNumber;
-        }
-        return (b.ev.index ?? 0) - (a.ev.index ?? 0);
-      });
-
-      renderAuditLogsTable();
-    } catch {
+    const key = JSON.stringify([state.targetChainId, state.contractAddress.toLowerCase(), state.customRpcUrl]);
+    if (state.auditCursor && state.auditCursor.key !== key) {
+      state.auditCursor = null;
       state.auditLogs = [];
       renderAuditLogsTable();
     }
+
+    const request = { generation: syncGeneration };
+    const cursor = state.auditCursor;
+    request.promise = (async () => {
+      const latest = await readProvider.getBlock("latest");
+      if (!latest || latest.hash === cursor?.hash || syncGeneration !== state.syncGeneration) return;
+
+      const deployBlock = state.contractAddress === state.artifactAddress ? state.artifactDeployBlock : 0;
+      const start = deployBlock > 0 && deployBlock <= latest.number
+        ? deployBlock
+        : Math.max(0, latest.number - 5000);
+      // Re-read the last six blocks to replace logs after short reorganizations.
+      const incremental = cursor && latest.number >= cursor.number;
+      const from = incremental ? Math.max(start, cursor.number - 5) : start;
+      const rows = new Map();
+      if (incremental) {
+        for (const row of state.auditLogs) {
+          if (row.ev.blockNumber < from) rows.set(auditLogKey(row.ev), row);
+        }
+      }
+
+      const topics = Array.from(AUDIT_EVENTS.keys()).filter((name) => contractRead.interface.hasEvent(name));
+      for (let block = from; block <= latest.number && topics.length; block += 1000) {
+        const logs = await contractRead.queryFilter([topics], block, Math.min(block + 999, latest.number));
+        if (syncGeneration !== state.syncGeneration) return;
+        for (const ev of logs) {
+          const spec = AUDIT_EVENTS.get(ev.eventName);
+          if (spec) rows.set(auditLogKey(ev), { spec, ev });
+        }
+      }
+
+      state.auditCursor = { key, number: latest.number, hash: latest.hash };
+      state.auditLogs = Array.from(rows.values()).sort((a, b) =>
+        b.ev.blockNumber - a.ev.blockNumber || b.ev.index - a.ev.index
+      );
+      renderAuditLogsTable();
+    })().catch(() => {
+      // Keep the last successful rows and retry the same range on the next refresh.
+    }).finally(() => {
+      if (state.auditRefresh === request) state.auditRefresh = null;
+    });
+    state.auditRefresh = request;
+    return request.promise;
+  }
+
+  function auditLogKey(ev) {
+    return `${ev.transactionHash}:${ev.index}`;
   }
 
   function resolveRoleName(roleBytes) {
@@ -1759,6 +1931,12 @@
           tid: `#${args.tenderId}`,
           actor: args.vendor,
           detail: `Refund Bid Bond: ${formatCmu(args.refundedAmount)}`,
+        };
+      case "TenderMetadataUpdated":
+        return {
+          tid: `#${args.tenderId}`,
+          actor: args.buyer,
+          detail: `Metadata diperbarui: ${args.title}`,
         };
       case "TenderCancelled":
         return {
@@ -1964,7 +2142,7 @@
     if (state.activeDocCid === expectedOffline || state.activeDocCid === legacyOffline) {
       el["doc-verify-result"].className =
         "text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5";
-      el["doc-verify-result"].textContent = `TERVERIFIKASI ASLI: Hash SHA-256 PDF ini cocok 100% dengan CID on-chain (${state.activeDocCid}).`;
+      el["doc-verify-result"].textContent = `COCOK: Prefix SHA-256 PDF sesuai dengan referensi Offline CID (${state.activeDocCid}).`;
     } else if (
       state.activeDocCid.startsWith("bafybeisha256") ||
       state.activeDocCid.startsWith("bafybeidemo")
@@ -1987,10 +2165,10 @@
       showToast("Wallet Belum Terhubung", "Klik Connect MetaMask di kanan atas terlebih dahulu.", "warning");
       return false;
     }
-    if (state.chainId !== TARGET_CHAIN_ID) {
+    if (state.chainId !== state.targetChainId) {
       showToast(
-        "Jaringan Belum di CointMU (1912)",
-        "Silakan pindah ke jaringan CointMU Devnet (Chain ID 1912).",
+        `Jaringan Belum di CointMU (${state.targetChainId})`,
+        `Silakan pindah ke ${state.targetNetworkName} (Chain ID ${state.targetChainId}).`,
         "warning"
       );
       await switchOrAddCointmuNetwork();
@@ -2234,7 +2412,7 @@
 
     return {
       protocol: "VeriBid-CointMU-v2",
-      chainId: state.chainId || TARGET_CHAIN_ID,
+      chainId: state.chainId || state.targetChainId,
       contractAddress: state.contractAddress,
       tenderId: tid,
       tenderTitle: tender ? tender.title : `Tender #${tid}`,
@@ -2562,6 +2740,7 @@
 
         if (tid === state.selectedTenderId && !el["tender-inspector"].classList.contains("hidden")) {
           updateInspectorHeaderAndTimeline(t, phase, nowSec);
+          updateTenderEditAccess(t, phase);
         }
       }
     }, 1000);
@@ -2571,6 +2750,9 @@
   // EVENT BINDINGS & APPLICATION BOOTSTRAP
   // =========================================================================
   function bindUiEvents() {
+    el["btn-insp-edit"].addEventListener("click", openTenderEditor);
+    el["btn-cancel-tender-edit"].addEventListener("click", closeTenderEditor);
+    el["form-tender-edit"].addEventListener("submit", handleTenderEdit);
     el["btn-connect-wallet"].addEventListener("click", connectMetaMask);
     el["btn-switch-network"].addEventListener("click", async () => {
       await switchOrAddCointmuNetwork();
@@ -2762,6 +2944,10 @@
     bindUiEvents();
     await loadDeploymentArtifactAndConfig();
     await syncFullApplicationState({ autoSwitchRoleTab: false, announceRoleChange: false });
+    if (location.hash === "#analytics") switchWorkspaceTab("analytics");
+    setInterval(() => {
+      if (!document.hidden && state.activeTab === "public") refreshAuditTrail();
+    }, 12000);
   }
 
   document.addEventListener("DOMContentLoaded", bootstrap);
