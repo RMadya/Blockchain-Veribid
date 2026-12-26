@@ -54,21 +54,32 @@ Pada sistem pengadaan tradisional maupun lelang berbasis blockchain konvensional
 
 ```text
 .
-├── contracts/
-│   └── VeriBidProcurement.sol       # Smart contract utama (Domain-Separated Commit-Reveal, RBAC, Escrow)
-├── scripts/
-│   └── deploy.js                    # Script deploy CointMU Devnet & ekspor otomatis ABI ke frontend
-├── test/
-│   └── VeriBidProcurement.test.js   # Suite lifecycle, keamanan dan peran
-├── frontend/
-│   ├── abi/
-│   │   └── VeriBidProcurement.json  # Artifact ABI & metadata kontrak hasil deploy
-│   ├── index.html                   # Antarmuka SPA multi-role responsif
-│   ├── style.css                    # Styling korporat, timeline 4-tahap, & indikator fase
-│   └── app.js                       # Integrasi MetaMask, Ethers.js v6, getCode guard, & IPFS
-├── hardhat.config.js                # Konfigurasi jaringan CointMU Devnet (Chain ID 1912, EVM Paris)
-├── .env.example                     # Template aman variabel lingkungan
-└── package.json                     # Dependensi proyek & skrip NPM
+|-- .env.example
+|-- .gitignore
+|-- README.md
+|-- contracts/
+|   `-- VeriBidProcurement.sol
+|-- docs/
+|   |-- ANALYTICS_DOCUMENTATION.md
+|   |-- PRD.md
+|   `-- REQUIREMENTS_COMPLIANCE_REPORT.md
+|-- frontend/
+|   |-- abi/
+|   |   `-- VeriBidProcurement.json
+|   |-- analytics.js
+|   |-- app.js
+|   |-- index.html
+|   `-- style.css
+|-- scripts/
+|   |-- deploy.js
+|   `-- seed-analytics-demo.js
+|-- test/
+|   |-- VeriBidProcurement.test.js
+|   |-- analytics.test.js
+|   `-- tender-crud.test.js
+|-- hardhat.config.js
+|-- package.json
+`-- package-lock.json
 ```
 
 ---
@@ -80,7 +91,7 @@ Siapkan Node.js LTS dan npm. MetaMask diperlukan untuk transaksi dari browser. F
 1. **Instal dan uji.**
 
    ```powershell
-   npm install
+   npm ci
    npm run compile
    npm test
    ```
@@ -114,4 +125,4 @@ Siapkan Node.js LTS dan npm. MetaMask diperlukan untuk transaksi dari browser. F
 
    Buka [aplikasi](http://localhost:3000) atau [dasbor Analytics](http://localhost:3000/#analytics). Untuk demo transaksi, atur RPC, Chain ID, dan akun MetaMask sesuai node lokal. Mulai ulang node in-memory akan menghapus data chain.
 
-CointMU Devnet resmi memakai chain ID 1912 dan memerlukan jaringan kampus. Panduan ini memakai localhost. Lihat [dokumentasi Analytics dan CRUD](./ANALYTICS_DOCUMENTATION.md), [panduan presentasi](./PRESENTATION_GUIDE.md), dan [handover integrasi](./HANDOVER.md).
+CointMU Devnet resmi memakai chain ID 1912 dan memerlukan jaringan kampus. Panduan ini memakai localhost. Lihat [PRD](./docs/PRD.md), [dokumentasi Analytics dan CRUD](./docs/ANALYTICS_DOCUMENTATION.md), serta [laporan kepatuhan](./docs/REQUIREMENTS_COMPLIANCE_REPORT.md).

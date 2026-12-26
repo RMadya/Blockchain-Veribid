@@ -1,24 +1,49 @@
 # Dependencies
 node_modules/
-package-lock.json
 yarn.lock
 
-# Environment Secrets (NEVER commit .env)
+# Local environment and credentials
 .env
 .env.*
 !.env.example
+.envrc
+/.npmrc
+.npmrc.local
+secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+id_rsa
+id_ed25519
 
-# Hardhat Artifacts, Local Deployments & Cache
+# Hardhat artifacts, deployments, cache, and coverage
 artifacts/
 cache/
 deployments/*.json
-frontend/abi/VeriBidProcurement.local.json
+frontend/abi/*.local.json
 typechain-types/
 coverage/
 coverage.json
+.nyc_output/
 gasReporterOutput.json
 
-# OS & Editor Files
+# Logs, temporary files, and local backups
+logs/
+*.log
+*.tmp
+*.bak
+.backups/
+backups/
+
+# Local AI agent sessions and settings
+.codex/logs/
+.codex/sessions/
+.agents/sessions/
+.claude/settings.local.json
+
+# OS and editor files
 .DS_Store
 Thumbs.db
 .vscode/
