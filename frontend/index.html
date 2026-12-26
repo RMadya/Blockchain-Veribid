@@ -5,16 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VeriBid Procurement — Sovereign Sealed-Bid B2B Ledger</title>
 
-  <!-- Distinctive Institutional Typography: Space Grotesk + Plus Jakarta Sans + IBM Plex Mono -->
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
 
-  <!-- Tailwind CSS -->
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["IBM Plex Sans", "system-ui", "sans-serif"],
+            mono: ["IBM Plex Mono", "ui-monospace", "monospace"],
+          },
+          colors: {
+            // "indigo" is remapped to a steel blue so classes generated in app.js follow the new brand
+            indigo: {
+              50: "#f0f7fc", 100: "#dcecf7", 200: "#b9d9ee", 300: "#8dc0e0", 400: "#4f9cc9",
+              500: "#1a82b8", 600: "#0369a1", 700: "#075985", 800: "#0c4a6e", 900: "#0b3a57", 950: "#082a40",
+            },
+            brand: {
+              50: "#eef2ff",
+              100: "#e0e7ff",
+              500: "#4f46e5",
+              600: "#4338ca",
+              700: "#3730a3",
+              900: "#1e1b4b",
+            },
+          },
+        },
+      },
+    };
+  </script>
 
   <!-- Ethers.js v6 -->
   <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
@@ -22,19 +49,20 @@
   <!-- Custom Design System -->
   <link rel="stylesheet" href="./style.css?v=3.0" />
 </head>
-<body class="antialiased min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+  <a href="#main" class="skip-link">Lewati ke konten utama</a>
   <!-- Toast Container -->
   <div
-    id="toast-container"
-    class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-md w-full pointer-events-none px-4 sm:px-0"
+    id="toast-container" role="status" aria-live="polite"
+    class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 max-w-md w-full pointer-events-none px-4 sm:px-0"
   ></div>
 
   <!-- Top Obsidian Command Navbar (No yellow banner underneath) -->
-  <header class="bg-[#0b1315] text-white border-b border-white/10 sticky top-0 z-40">
+  <header class="bg-slate-900 text-white border-b border-white/10 sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
       <!-- Brand Seal -->
       <div class="flex items-center gap-3.5 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-[#08563d] flex items-center justify-center border border-emerald-300/30 shrink-0 shadow-lg shadow-emerald-950/50">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center shadow-inner border border-indigo-400/30 shrink-0">
           <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
           </svg>
@@ -42,7 +70,7 @@
         <div class="truncate">
           <div class="flex items-center gap-2.5">
             <span class="font-display font-bold text-lg tracking-tight text-white">VeriBid</span>
-            <span class="font-mono text-[10px] font-semibold uppercase tracking-widest px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+            <span class="font-mono text-[10px] font-semibold uppercase tracking-widest px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
               <span id="brand-network">COINTMU &middot; 1912</span>
             </span>
           </div>
@@ -83,6 +111,7 @@
         <!-- Settings Trigger -->
         <button
           id="btn-open-settings"
+          aria-label="Buka pengaturan jaringan, kontrak dan Pinata IPFS"
           type="button"
           title="Pengaturan Kontrak, RPC &amp; IPFS Pinata"
           class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition"
@@ -110,7 +139,7 @@
   <div class="ledger-masthead text-white border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div class="space-y-1 max-w-xl">
-        <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-emerald-400 font-semibold">
+        <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-indigo-300 font-semibold">
           Cryptographic B2B Procurement Protocol
         </p>
         <h1 class="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
@@ -141,54 +170,29 @@
   </div>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-    <!-- Sovereign Treasury KPI Tickets -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="kpi-ticket kpi-obsidian p-4">
-        <div class="flex items-center justify-between">
-          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Identitas Wallet</p>
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">EVM</span>
-        </div>
-        <p id="kpi-wallet-address" class="text-sm font-mono font-semibold text-slate-900 mt-2 truncate">
-          Belum Terhubung
-        </p>
-        <p id="kpi-wallet-balance" class="text-xs text-emerald-700 font-mono font-semibold mt-1">0 CMU</p>
+  <main id="main" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <section aria-label="Ringkasan status" class="stat-strip">
+      <div>
+        <p class="text-xs font-medium text-slate-600 uppercase tracking-wider">Identitas Wallet</p>
+        <p id="kpi-wallet-address" class="text-sm font-mono font-semibold mt-1 truncate">Belum Terhubung</p>
+        <p id="kpi-wallet-balance" class="text-xs text-slate-700 font-mono mt-1">0 CMU</p>
       </div>
-
-      <div class="kpi-ticket kpi-brass p-4">
-        <div class="flex items-center justify-between">
-          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Otoritas On-Chain</p>
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">RBAC</span>
-        </div>
-        <p id="kpi-role-title" class="font-display text-base font-bold text-slate-900 mt-1.5 truncate">
-          Public Auditor
-        </p>
-        <p id="kpi-role-subtitle" class="text-xs text-slate-500 mt-0.5 truncate">
-          Mode baca &amp; verifikasi publik
-        </p>
+      <div>
+        <p class="text-xs font-medium text-slate-600 uppercase tracking-wider">Otoritas On-Chain</p>
+        <p id="kpi-role-title" class="text-base font-bold mt-1 truncate">Public Auditor</p>
+        <p id="kpi-role-subtitle" class="text-xs text-slate-600 mt-1 truncate">Mode baca &amp; verifikasi publik</p>
       </div>
-
-      <div class="kpi-ticket kpi-obsidian p-4">
-        <div class="flex items-center justify-between">
-          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Paket Pengadaan</p>
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">LEDGER</span>
+      <div>
+        <p class="text-xs font-medium text-slate-600 uppercase tracking-wider">Paket Pengadaan</p>
+        <div class="flex items-baseline gap-2 mt-1">
+          <p id="kpi-total-tenders" class="text-xl font-bold tabular-nums">0</p>
+          <p id="kpi-active-tenders" class="text-xs text-indigo-700 font-semibold">0 Tender Aktif</p>
         </div>
-        <div class="flex items-baseline gap-2.5 mt-1.5">
-          <p id="kpi-total-tenders" class="font-display text-2xl font-bold text-slate-900">0</p>
-          <p id="kpi-active-tenders" class="text-xs text-[#0b6e4f] font-semibold">0 Tender Aktif</p>
-        </div>
-        <p class="text-[11px] text-slate-400 mt-0.5">Tercatat permanen di blockchain</p>
       </div>
-
-      <div class="kpi-ticket kpi-emerald p-4">
-        <div class="flex items-center justify-between">
-          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Escrow Bid Bond</p>
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800">VAULT</span>
-        </div>
-        <p id="kpi-escrow-balance" class="font-display text-2xl font-bold text-[#0b6e4f] mt-1.5">0 CMU</p>
-        <p id="kpi-contract-short" class="text-[11px] text-slate-500 font-mono mt-0.5 truncate">
-          Kontrak belum dikonfigurasi
-        </p>
+      <div>
+        <p class="text-xs font-medium text-slate-600 uppercase tracking-wider">Escrow Bid Bond</p>
+        <p id="kpi-escrow-balance" class="text-xl font-bold tabular-nums text-indigo-700 mt-1">0 CMU</p>
+        <p id="kpi-contract-short" class="text-xs text-slate-600 font-mono mt-1 truncate">Kontrak belum dikonfigurasi</p>
       </div>
     </section>
 
@@ -262,7 +266,7 @@
       <button
         id="btn-refresh-all"
         type="button"
-        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#f5f4ee] hover:bg-[#e9e7dd] border border-[#dfddd4] text-slate-800 text-xs font-semibold transition shrink-0"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#f5f4ee] hover:bg-[#e9e7dd] border border-slate-200 text-slate-800 text-xs font-semibold transition shrink-0"
       >
         <span>&#8635; Sinkronkan Ledger</span>
       </button>
@@ -277,13 +281,13 @@
         <div class="lg:col-span-5 space-y-6">
           <!-- Tender Registry -->
           <div class="ledger-card overflow-hidden">
-            <div class="px-5 py-4 border-b border-[#e5e3da] bg-[#faf9f5] space-y-3">
+            <div class="panel-head panel-head-stack">
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h2 class="font-display text-base font-bold text-slate-900">Bursa Paket Tender</h2>
                   <p class="text-[11px] text-slate-500">Pilih paket pengadaan untuk membuka berkas &amp; status penawaran</p>
                 </div>
-                <span id="catalog-count-badge" class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-md bg-white border border-[#dfddd4] text-slate-700">
+                <span id="catalog-count-badge" class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
                   0 Paket
                 </span>
               </div>
@@ -306,7 +310,7 @@
               </div>
             </div>
 
-            <div id="tender-list-container" class="divide-y divide-[#eceae2] max-h-[430px] overflow-y-auto">
+            <div id="tender-list-container" class="divide-y divide-slate-200 max-h-[430px] overflow-y-auto">
               <div class="p-8 text-center text-xs text-slate-500">
                 Belum ada paket tender tercatat.
               </div>
@@ -315,7 +319,7 @@
 
           <!-- Cryptographic Hash Verifier -->
           <div class="ledger-card overflow-hidden">
-            <div class="bg-[#0b1315] text-white px-5 py-4 flex items-center justify-between border-b border-slate-800">
+            <div class="panel-head">
               <div>
                 <h2 class="font-display text-sm font-bold tracking-wide">Verifikator Segel Keccak-256</h2>
                 <p class="text-[11px] text-slate-400">Uji matematis kecocokan harga + salt terhadap komitmen on-chain</p>
@@ -370,7 +374,7 @@
                 />
               </div>
 
-              <div class="bg-[#0b1315] text-slate-200 rounded-xl p-3.5 space-y-2 border border-slate-800">
+              <div class="bg-slate-900 text-slate-200 rounded-xl p-3.5 space-y-2 border border-slate-800">
                 <div>
                   <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Domain-Separated Commitment</span>
                   <code class="font-mono text-[10px] text-emerald-400/90">keccak256(abi.encode(TYPEHASH, 1, chainId, contractAddr, tenderId, vendor, bidWei, salt))</code>
@@ -392,7 +396,7 @@
         <!-- Right Column (7 cols): Official Procurement Dossier Inspector -->
         <div class="lg:col-span-7">
           <div id="tender-empty-inspector" class="ledger-card p-12 text-center">
-            <div class="w-14 h-14 rounded-2xl bg-[#f3f2ec] border border-[#dfddd4] text-[#0b6e4f] flex items-center justify-center mx-auto mb-4">
+            <div class="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 text-indigo-700 flex items-center justify-center mx-auto mb-4">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
@@ -405,7 +409,7 @@
 
           <div id="tender-inspector" class="hidden ledger-card overflow-hidden">
             <!-- Dossier Header -->
-            <div class="px-6 py-5 ledger-masthead text-white flex flex-wrap items-start justify-between gap-4">
+            <div class="panel-head flex-wrap items-start">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2.5 flex-wrap">
                   <span id="insp-id" class="text-xs font-mono px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-bold">#1</span>
@@ -416,7 +420,7 @@
               </div>
 
               <!-- Live Countdown Clock Box -->
-              <div class="bg-white/[0.06] border border-white/10 rounded-xl px-3.5 py-2.5 text-right shrink-0">
+              <div class="bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-right shrink-0">
                 <span id="insp-phase-badge" class="phase-badge phase-commit">COMMIT</span>
                 <p id="insp-countdown" class="text-sm font-mono font-semibold text-amber-300 mt-1.5">--:--</p>
               </div>
@@ -433,24 +437,24 @@
 
               <!-- Dossier Financial & Document Specs -->
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div class="bg-[#faf9f5] p-3.5 rounded-xl border border-[#e5e3da]">
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                   <span class="text-[11px] text-slate-500 block">Pagu HPS</span>
                   <strong id="insp-hps" class="font-mono text-slate-900 text-sm mt-0.5 block">-</strong>
                 </div>
-                <div class="bg-[#faf9f5] p-3.5 rounded-xl border border-[#e5e3da]">
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                   <span class="text-[11px] text-slate-500 block">Jaminan Bid Bond</span>
-                  <strong id="insp-bond" class="font-mono text-[#0b6e4f] text-sm mt-0.5 block">-</strong>
+                  <strong id="insp-bond" class="font-mono text-indigo-700 text-sm mt-0.5 block">-</strong>
                 </div>
-                <div class="bg-[#faf9f5] p-3.5 rounded-xl border border-[#e5e3da]">
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                   <span class="text-[11px] text-slate-500 block">Commit / Reveal</span>
                   <strong id="insp-counts" class="font-mono text-slate-900 text-sm mt-0.5 block">0 / 0</strong>
                 </div>
-                <div class="bg-[#faf9f5] p-3.5 rounded-xl border border-[#e5e3da]">
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                   <span class="text-[11px] text-slate-500 block">Dokumen RKS IPFS</span>
                   <button
                     id="btn-open-rks"
                     type="button"
-                    class="font-mono text-[#0b6e4f] hover:underline font-semibold truncate block w-full text-left mt-0.5"
+                    class="font-mono text-indigo-700 hover:underline font-semibold truncate block w-full text-left mt-0.5"
                   >
                     Buka RKS &nearr;
                   </button>
@@ -495,7 +499,7 @@
                 </button>
               </div>
 
-              <form id="form-tender-edit" class="hidden rounded-lg border border-[#e5e3da] bg-[#f5f4ee] p-4 space-y-3">
+              <form id="form-tender-edit" class="hidden rounded-lg border border-slate-200 bg-[#f5f4ee] p-4 space-y-3">
                 <label class="block text-xs font-semibold" for="edit-tender-title">Judul</label>
                 <input id="edit-tender-title" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" required />
                 <label class="block text-xs font-semibold" for="edit-tender-description">Deskripsi</label>
@@ -516,18 +520,18 @@
                   </h4>
                   <span class="text-[11px] text-slate-400">Klik baris peserta untuk uji di Verifikator Hash</span>
                 </div>
-                <div class="overflow-x-auto border border-[#e5e3da] rounded-xl">
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
                   <table class="w-full text-left text-xs">
-                    <thead class="bg-[#faf9f5] text-slate-600 border-b border-[#e5e3da]">
+                    <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
                       <tr>
-                        <th class="px-3.5 py-2.5 font-semibold">Urutan &amp; Entitas</th>
-                        <th class="px-3.5 py-2.5 font-semibold">Proposal</th>
-                        <th class="px-3.5 py-2.5 font-semibold">Segel / Harga</th>
-                        <th class="px-3.5 py-2.5 font-semibold">Escrow Bond</th>
-                        <th class="px-3.5 py-2.5 font-semibold text-right">Tindakan</th>
+                        <th scope="col" class="px-4 py-3 font-semibold">Urutan &amp; Entitas</th>
+                        <th scope="col" class="px-4 py-3 font-semibold">Proposal</th>
+                        <th scope="col" class="px-4 py-3 font-semibold">Segel / Harga</th>
+                        <th scope="col" class="px-4 py-3 font-semibold">Escrow Bond</th>
+                        <th scope="col" class="px-4 py-3 font-semibold text-right">Tindakan</th>
                       </tr>
                     </thead>
-                    <tbody id="insp-bidders-tbody" class="divide-y divide-[#eceae2]">
+                    <tbody id="insp-bidders-tbody" class="divide-y divide-slate-200">
                       <tr>
                         <td colspan="5" class="px-3 py-6 text-center text-slate-400">
                           Belum ada penawaran masuk.
@@ -544,12 +548,12 @@
 
       <!-- Live On-Chain Audit Trail -->
       <div class="ledger-card overflow-hidden">
-        <div class="px-6 py-4 border-b border-[#e5e3da] bg-[#faf9f5] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="panel-head panel-head-responsive">
           <div>
             <div class="flex items-center gap-2.5">
               <h2 class="font-display text-base font-bold text-slate-900">Live On-Chain Audit Trail</h2>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#e6f4ee] text-[#08563d] border border-[#9bd6be]">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#0b6e4f]"></span> IMMUTABLE LEDGER
+                <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> IMMUTABLE LEDGER
               </span>
             </div>
             <p class="text-xs text-slate-500 mt-0.5">Jejak peristiwa kriptografis Smart Contract secara real-time beserta Transaction Hash</p>
@@ -587,17 +591,17 @@
 
         <div class="overflow-x-auto max-h-96 overflow-y-auto">
           <table class="w-full text-left text-xs">
-            <thead class="bg-[#f5f4ee] text-slate-600 border-b border-[#e5e3da] sticky top-0">
+            <thead class="bg-[#f5f4ee] text-slate-600 border-b border-slate-200 sticky top-0">
               <tr>
-                <th class="px-4 py-2.5 font-semibold">Blok</th>
-                <th class="px-4 py-2.5 font-semibold">Event</th>
-                <th class="px-4 py-2.5 font-semibold">Tender</th>
-                <th class="px-4 py-2.5 font-semibold">Pelaku</th>
-                <th class="px-4 py-2.5 font-semibold">Rincian Transaksi</th>
-                <th class="px-4 py-2.5 font-semibold">Tx Hash</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Blok</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Event</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Tender</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Pelaku</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Rincian Transaksi</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Tx Hash</th>
               </tr>
             </thead>
-            <tbody id="audit-trail-tbody" class="divide-y divide-[#eceae2]">
+            <tbody id="audit-trail-tbody" class="divide-y divide-slate-200">
               <tr>
                 <td colspan="6" class="px-4 py-8 text-center text-slate-400">
                   Belum ada log transaksi on-chain.
@@ -614,7 +618,7 @@
     <!-- =================================================================== -->
     <section id="view-buyer" class="hidden animate-panel grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-6 ledger-card overflow-hidden">
-        <div class="ledger-masthead text-white px-6 py-4 flex items-center justify-between">
+        <div class="panel-head flex-wrap">
           <div>
             <h2 class="font-display text-base font-bold">Publikasi Paket Tender Baru</h2>
             <p class="text-[11px] text-slate-300">Kunci dokumen RKS ke IPFS &amp; tetapkan parameter lelang tersegel</p>
@@ -685,10 +689,10 @@
             <div class="flex items-center justify-between">
               <span class="font-semibold text-slate-800">Durasi Fase Commit &amp; Reveal (Detik)</span>
               <div class="flex items-center gap-1">
-                <button type="button" data-dur-preset="90" class="px-2.5 py-0.5 rounded-md bg-[#f3f2ec] hover:bg-[#e5e3da] border border-[#dfddd4] text-[11px] font-mono font-semibold text-slate-700">90s</button>
-                <button type="button" data-dur-preset="180" class="px-2.5 py-0.5 rounded-md bg-[#f3f2ec] hover:bg-[#e5e3da] border border-[#dfddd4] text-[11px] font-mono font-semibold text-slate-700">3m</button>
-                <button type="button" data-dur-preset="300" class="px-2.5 py-0.5 rounded-md bg-[#f3f2ec] hover:bg-[#e5e3da] border border-[#dfddd4] text-[11px] font-mono font-semibold text-slate-700">5m</button>
-                <button type="button" data-dur-preset="900" class="px-2.5 py-0.5 rounded-md bg-[#f3f2ec] hover:bg-[#e5e3da] border border-[#dfddd4] text-[11px] font-mono font-semibold text-slate-700">15m</button>
+                <button type="button" data-dur-preset="90" class="px-2.5 py-0.5 rounded-md bg-slate-50 hover:bg-[#e5e3da] border border-slate-200 text-[11px] font-mono font-semibold text-slate-700">90s</button>
+                <button type="button" data-dur-preset="180" class="px-2.5 py-0.5 rounded-md bg-slate-50 hover:bg-[#e5e3da] border border-slate-200 text-[11px] font-mono font-semibold text-slate-700">3m</button>
+                <button type="button" data-dur-preset="300" class="px-2.5 py-0.5 rounded-md bg-slate-50 hover:bg-[#e5e3da] border border-slate-200 text-[11px] font-mono font-semibold text-slate-700">5m</button>
+                <button type="button" data-dur-preset="900" class="px-2.5 py-0.5 rounded-md bg-slate-50 hover:bg-[#e5e3da] border border-slate-200 text-[11px] font-mono font-semibold text-slate-700">15m</button>
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -717,7 +721,7 @@
             </div>
           </div>
 
-          <div class="bg-[#faf9f5] border border-[#e5e3da] rounded-xl p-4 space-y-2.5">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <label class="font-semibold text-slate-800">Dokumen RKS (PDF) &rarr; CID IPFS</label>
               <span id="ipfs-mode-indicator" class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
@@ -759,13 +763,13 @@
 
       <!-- Buyer's Managed Tenders -->
       <div class="lg:col-span-6 ledger-card overflow-hidden">
-        <div class="px-6 py-4 border-b border-[#e5e3da] bg-[#faf9f5]">
+        <div class="panel-head panel-head-stack">
           <h2 class="font-display text-base font-bold text-slate-900">Manajemen Tender, Finalisasi &amp; Slashing</h2>
           <p class="text-xs text-slate-500 mt-0.5">
             Eksekusi pengesahan pemenang (<code class="font-mono">finalizeTender</code>) dan penalti jaminan (<code class="font-mono">slashNonRevealer</code>)
           </p>
         </div>
-        <div id="buyer-tenders-list" class="divide-y divide-[#eceae2] max-h-[560px] overflow-y-auto">
+        <div id="buyer-tenders-list" class="divide-y divide-slate-200 max-h-[560px] overflow-y-auto">
           <div class="p-8 text-center text-xs text-slate-500">
             Belum ada paket tender yang diterbitkan oleh wallet ini.
           </div>
@@ -779,7 +783,7 @@
     <section id="view-vendor" class="hidden animate-panel grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <!-- Left: Sealed Commit Form -->
       <div class="lg:col-span-6 ledger-card overflow-hidden">
-        <div class="ledger-masthead text-white px-6 py-4 flex items-center justify-between">
+        <div class="panel-head flex-wrap">
           <div>
             <h2 class="font-display text-base font-bold">Pengiriman Amplop Komitmen (Commit)</h2>
             <p id="vendor-entity-label" class="text-[11px] text-emerald-300">
@@ -839,7 +843,7 @@
               <button
                 id="btn-generate-salt"
                 type="button"
-                class="text-[11px] font-semibold text-[#0b6e4f] hover:underline"
+                class="text-[11px] font-semibold text-indigo-700 hover:underline"
               >
                 &#9889; Generate 32-Byte Salt Acak
               </button>
@@ -853,7 +857,7 @@
             />
           </div>
 
-          <div class="bg-[#faf9f5] border border-[#e5e3da] rounded-xl p-3.5 space-y-2">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
             <label class="block font-semibold text-slate-800">
               Proposal Teknis PDF Tanpa Harga (Opsional &rarr; IPFS CID)
             </label>
@@ -881,7 +885,7 @@
           </div>
 
           <!-- Cryptographic Seal Preview -->
-          <div class="bg-[#0b1315] text-slate-100 rounded-xl p-4 space-y-1.5 text-[11px] border border-slate-800">
+          <div class="bg-slate-900 text-slate-100 rounded-xl p-4 space-y-1.5 text-[11px] border border-slate-800">
             <div class="text-slate-400">
               Domain-Separated Commit (<code class="text-emerald-300">keccak256(TYPEHASH, 1, chainId, contractAddr, tenderId, vendor, bidWei, salt)</code>):
             </div>
@@ -902,7 +906,7 @@
               id="btn-download-draft-json"
               type="button"
               title="Unduh manual tiket JSON bukti penawaran"
-              class="py-3 px-4 rounded-xl border border-[#d6d3c9] bg-white hover:bg-[#faf9f5] text-slate-800 font-semibold text-xs transition"
+              class="py-3 px-4 rounded-xl border border-[#d6d3c9] bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs transition"
             >
               Unduh JSON
             </button>
@@ -914,7 +918,7 @@
       <div class="lg:col-span-6 space-y-6">
         <!-- Reveal Bid -->
         <div class="ledger-card overflow-hidden">
-          <div class="bg-[#0b1315] text-white px-6 py-4 flex items-center justify-between">
+          <div class="panel-head flex-wrap">
             <div>
               <h2 class="font-display text-base font-bold">Pembukaan Segel Penawaran (Reveal)</h2>
               <p class="text-[11px] text-slate-400">Impor tiket bukti JSON untuk membuka harga secara kriptografis</p>
@@ -958,7 +962,7 @@
                 <button
                   id="btn-load-local-secret"
                   type="button"
-                  class="text-[11px] font-semibold text-[#0b6e4f] hover:underline"
+                  class="text-[11px] font-semibold text-indigo-700 hover:underline"
                 >
                   Muat Cadangan Browser
                 </button>
@@ -972,7 +976,7 @@
               />
             </div>
 
-            <div id="reveal-precheck-box" class="bg-[#faf9f5] border border-[#e5e3da] rounded-xl px-3.5 py-2.5 text-[11px] text-slate-600">
+            <div id="reveal-precheck-box" class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-[11px] text-slate-600">
               Impor file JSON bukti penawaran atau masukkan Tender ID untuk memvalidasi hash sebelum transaksi dikirim.
             </div>
 
@@ -987,13 +991,13 @@
 
         <!-- Pull-over-Push Withdraw Refund -->
         <div class="ledger-card overflow-hidden">
-          <div class="px-6 py-4 border-b border-[#e5e3da] bg-[#faf9f5]">
+          <div class="panel-head panel-head-stack">
             <h2 class="font-display text-sm font-bold text-slate-900">Pengembalian Jaminan Bid Bond (Pull-over-Push)</h2>
             <p class="text-xs text-slate-500 mt-0.5">
               Tarik kembali 100% Bid Bond secara mandiri (<code class="font-mono">withdrawRefund</code>) setelah fase Reveal berakhir
             </p>
           </div>
-          <div id="vendor-my-bids-list" class="divide-y divide-[#eceae2] max-h-72 overflow-y-auto">
+          <div id="vendor-my-bids-list" class="divide-y divide-slate-200 max-h-72 overflow-y-auto">
             <div class="p-6 text-center text-xs text-slate-500">
               Belum ada riwayat penawaran dari wallet vendor ini.
             </div>
@@ -1007,7 +1011,7 @@
     <!-- =================================================================== -->
     <section id="view-kyb" class="hidden animate-panel grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-5 ledger-card overflow-hidden">
-        <div class="ledger-masthead text-white px-6 py-4 flex items-center justify-between">
+        <div class="panel-head flex-wrap">
           <div>
             <h2 class="font-display text-base font-bold">Whitelisting &amp; Verifikasi KYB</h2>
             <p class="text-[11px] text-slate-300">Otorisasi legalitas perusahaan peserta tender (<code class="font-mono">VENDOR_ROLE</code>)</p>
@@ -1054,27 +1058,27 @@
       </div>
 
       <div class="lg:col-span-7 ledger-card overflow-hidden">
-        <div class="px-6 py-4 border-b border-[#e5e3da] bg-[#faf9f5] flex items-center justify-between">
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <div>
             <h2 class="font-display text-base font-bold text-slate-900">Direktori Perusahaan Terverifikasi</h2>
             <p class="text-xs text-slate-500 mt-0.5">Daftar rekanan on-chain beserta kontrol pencabutan izin (<code class="font-mono">revokeVendor</code>)</p>
           </div>
-          <span id="kyb-vendor-count" class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-md bg-white border border-[#dfddd4] text-slate-700">
+          <span id="kyb-vendor-count" class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
             0 Vendor
           </span>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
-            <thead class="bg-[#f5f4ee] text-slate-600 border-b border-[#e5e3da]">
+            <thead class="bg-[#f5f4ee] text-slate-600 border-b border-slate-200">
               <tr>
-                <th class="px-4 py-2.5 font-semibold">Entitas Perusahaan</th>
-                <th class="px-4 py-2.5 font-semibold">Alamat Wallet</th>
-                <th class="px-4 py-2.5 font-semibold">Status KYB</th>
-                <th class="px-4 py-2.5 font-semibold text-right">Tindakan</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Entitas Perusahaan</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Alamat Wallet</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Status KYB</th>
+                <th scope="col" class="px-4 py-3 font-semibold text-right">Tindakan</th>
               </tr>
             </thead>
-            <tbody id="kyb-vendors-tbody" class="divide-y divide-[#eceae2]">
+            <tbody id="kyb-vendors-tbody" class="divide-y divide-slate-200">
               <tr>
                 <td colspan="4" class="px-4 py-8 text-center text-slate-400">
                   Belum ada vendor terdaftar di kontrak ini.
@@ -1091,7 +1095,7 @@
     <!-- =================================================================== -->
     <section id="view-admin" class="hidden animate-panel grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-6 ledger-card overflow-hidden">
-        <div class="bg-[#0b1315] text-white px-6 py-4 flex items-center justify-between">
+        <div class="panel-head flex-wrap">
           <div>
             <h2 class="font-display text-base font-bold">Tata Kelola Otoritas Protokol (RBAC)</h2>
             <p class="text-[11px] text-slate-400">Delegasi &amp; pencabutan hak akses OpenZeppelin AccessControl</p>
@@ -1150,7 +1154,7 @@
       </div>
 
       <div class="lg:col-span-6 ledger-card overflow-hidden">
-        <div class="px-6 py-4 border-b border-[#e5e3da] bg-[#faf9f5]">
+        <div class="panel-head panel-head-stack">
           <h2 class="font-display text-base font-bold text-slate-900">Inspektor Hak Akses Wallet</h2>
           <p class="text-xs text-slate-500 mt-0.5">Verifikasi matriks role on-chain untuk alamat wallet mana pun</p>
         </div>
@@ -1172,7 +1176,7 @@
             </button>
           </div>
 
-          <div id="admin-inspect-result" class="bg-[#faf9f5] border border-[#e5e3da] rounded-xl p-4 text-slate-500">
+          <div id="admin-inspect-result" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-slate-500">
             Masukkan alamat wallet dan klik <strong>Periksa Role</strong> untuk membaca status otorisasi di kontrak.
           </div>
         </div>
@@ -1181,7 +1185,7 @@
   <section id="view-analytics" class="hidden animate-panel space-y-6">
     <!-- Page Header + Network / Contract Status -->
     <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="px-5 py-4 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      <div class="panel-head panel-head-responsive">
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-lg font-bold text-slate-900">Blockchain Analytics</h1>
@@ -1294,7 +1298,7 @@
     <!-- Row 1: Status Distribution + Activity Over Time -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-slate-100">
+        <div class="panel-head panel-head-stack">
           <h3 class="text-sm font-bold text-slate-900">Tender Status Distribution</h3>
           <p class="text-[11px] text-slate-500">Komposisi tender berdasarkan fase lifecycle saat ini</p>
         </div>
@@ -1306,7 +1310,7 @@
       </div>
 
       <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div class="panel-head flex-wrap">
           <div>
             <h3 class="text-sm font-bold text-slate-900">Tender Activity Over Time</h3>
             <p class="text-[11px] text-slate-500">Jumlah event TenderCreated, BidCommitted, dan BidRevealed per periode</p>
@@ -1325,7 +1329,7 @@
     <!-- Row 2: Commitment vs Reveal + Bid Bond Statistics -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-slate-100">
+        <div class="panel-head panel-head-stack">
           <h3 class="text-sm font-bold text-slate-900">Bid Commitment vs Reveal</h3>
           <p class="text-[11px] text-slate-500">Perbandingan commitment terkirim dan penawaran yang berhasil dibuka per tender</p>
         </div>
@@ -1338,7 +1342,7 @@
       </div>
 
       <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-slate-100">
+        <div class="panel-head panel-head-stack">
           <h3 class="text-sm font-bold text-slate-900">Bid Bond Statistics</h3>
           <p class="text-[11px] text-slate-500">Distribusi dana jaminan yang tersimpan, dikembalikan, dan disita</p>
         </div>
@@ -1352,7 +1356,7 @@
 
     <!-- Recent Blockchain Activity Table -->
     <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="panel-head panel-head-responsive">
         <div>
           <div class="flex items-center gap-2">
             <h2 class="text-base font-bold text-slate-900">Recent Blockchain Activity</h2>
@@ -1386,13 +1390,13 @@
         <table class="min-w-full divide-y divide-slate-200 text-xs">
           <thead class="bg-slate-50 text-slate-600 font-semibold sticky top-0 z-10">
             <tr>
-              <th class="px-4 py-2.5 text-left">Event</th>
-              <th class="px-4 py-2.5 text-left">Tender</th>
-              <th class="px-4 py-2.5 text-left">Wallet</th>
-              <th class="px-4 py-2.5 text-left">Tx Hash</th>
-              <th class="px-4 py-2.5 text-right">Block</th>
-              <th class="px-4 py-2.5 text-left">Timestamp</th>
-              <th class="px-4 py-2.5 text-center">Explorer</th>
+              <th scope="col" class="px-4 py-3 text-left">Event</th>
+              <th scope="col" class="px-4 py-3 text-left">Tender</th>
+              <th scope="col" class="px-4 py-3 text-left">Wallet</th>
+              <th scope="col" class="px-4 py-3 text-left">Tx Hash</th>
+              <th scope="col" class="px-4 py-3 text-right">Block</th>
+              <th scope="col" class="px-4 py-3 text-left">Timestamp</th>
+              <th scope="col" class="px-4 py-3 text-center">Explorer</th>
             </tr>
           </thead>
           <tbody id="an-activity-body" class="divide-y divide-slate-100 bg-white">
@@ -1420,8 +1424,8 @@
     id="modal-settings"
     class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4"
   >
-    <div class="bg-white rounded-2xl border border-[#dfddd4] shadow-2xl max-w-lg w-full overflow-hidden">
-      <div class="px-6 py-4 bg-[#0b1315] text-white flex items-center justify-between">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
         <div>
           <h2 class="font-display text-sm font-bold">Pengaturan Koneksi CointMU &amp; IPFS</h2>
           <p class="text-[11px] text-slate-400">Tersimpan secara lokal pada browser Anda</p>
@@ -1440,7 +1444,7 @@
             <button
               id="btn-sync-artifact-address"
               type="button"
-              class="text-[11px] font-semibold text-[#0b6e4f] hover:underline"
+              class="text-[11px] font-semibold text-indigo-700 hover:underline"
             >
               Muat dari Artifact JSON
             </button>
@@ -1474,7 +1478,7 @@
               <input
                 id="cfg-offline-cid"
                 type="checkbox"
-                class="rounded border-slate-300 text-[#0b6e4f]"
+                class="rounded border-slate-300 text-indigo-700"
               />
               <span>Mode Offline CID (SHA-256)</span>
             </label>
@@ -1494,7 +1498,7 @@
           <button
             id="btn-cancel-settings"
             type="button"
-            class="px-4 py-2 rounded-lg border border-[#d6d3c9] hover:bg-[#faf9f5] text-slate-700 font-semibold transition"
+            class="px-4 py-2 rounded-lg border border-[#d6d3c9] hover:bg-slate-50 text-slate-700 font-semibold transition"
           >
             Batal
           </button>
@@ -1517,7 +1521,7 @@
     id="modal-cancel-tender"
     class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4"
   >
-    <div class="bg-white rounded-2xl border border-[#dfddd4] shadow-2xl max-w-md w-full overflow-hidden">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
       <div class="px-6 py-4 bg-amber-600 text-white flex items-center justify-between">
         <h2 class="font-display text-sm font-bold">Konfirmasi Pembatalan Paket Tender</h2>
         <button id="btn-close-cancel-modal" type="button" class="text-white/80 hover:text-white text-sm font-bold">
@@ -1545,7 +1549,7 @@
           <button
             id="btn-abort-cancel-modal"
             type="button"
-            class="px-4 py-2 rounded-lg border border-[#d6d3c9] hover:bg-[#faf9f5] text-slate-700 font-semibold"
+            class="px-4 py-2 rounded-lg border border-[#d6d3c9] hover:bg-slate-50 text-slate-700 font-semibold"
           >
             Kembali
           </button>
@@ -1567,8 +1571,8 @@
     id="modal-document"
     class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4"
   >
-    <div class="bg-white rounded-2xl border border-[#dfddd4] shadow-2xl max-w-lg w-full overflow-hidden">
-      <div class="px-6 py-4 bg-[#0b1315] text-white flex items-center justify-between">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
         <div>
           <h2 id="doc-modal-title" class="font-display text-sm font-bold">Dokumen Terikat On-Chain</h2>
           <p class="text-[11px] text-slate-400">Verifikasi integritas CID IPFS &amp; Sidik Jari SHA-256</p>
@@ -1578,9 +1582,9 @@
         </button>
       </div>
       <div class="p-6 space-y-4 text-xs">
-        <div class="bg-[#faf9f5] border border-[#e5e3da] rounded-xl p-3.5">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
           <span class="text-[11px] text-slate-500 block">Content Identifier (CID) Tercatat di Smart Contract:</span>
-          <code id="doc-modal-cid" class="font-mono text-[#0b6e4f] break-all font-semibold mt-0.5 block">-</code>
+          <code id="doc-modal-cid" class="font-mono text-indigo-700 break-all font-semibold mt-0.5 block">-</code>
         </div>
 
         <div id="doc-modal-gateway-box" class="space-y-2">
@@ -1603,7 +1607,7 @@
             id="doc-verify-file"
             type="file"
             accept="application/pdf,.pdf"
-            class="w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#f3f2ec] file:text-slate-800 hover:file:bg-[#e5e3da]"
+            class="w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-800 hover:file:bg-[#e5e3da]"
           />
           <div id="doc-verify-result" class="text-[11px] text-slate-500">
             Pilih salinan berkas PDF lokal untuk mencocokkan sidik jari SHA-256 terhadap CID on-chain.
@@ -1614,7 +1618,7 @@
   </div>
 
   <!-- Footer -->
-  <footer class="border-t border-[#dfddd4] bg-[#faf9f5] py-4 mt-10">
+  <footer class="border-t border-slate-200 bg-slate-50 py-4 mt-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <span><strong class="text-slate-700 font-display">VeriBid Procurement</strong> &mdash; Domain-Separated Commit-Reveal Protocol</span>
       <span id="footer-network" class="font-mono text-[11px]">CointMU Devnet &middot; Chain ID 1912 &middot; EVM Paris</span>
